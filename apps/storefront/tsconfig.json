@@ -19,8 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"],
-      "@shop/ui/*": ["../../packages/ui/src/*"]
+      "@/*": ["./src/*"],
+      "@shop/ui/*": ["../../packages/ui/src/*"],
+      "@shop/server/*": ["../../packages/server/src/*"]
     }
   },
   "include": [
