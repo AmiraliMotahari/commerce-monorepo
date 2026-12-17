@@ -1,0 +1,32 @@
+{
+  "name": "@shop/monorepo",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "dev:admin": "bun run --filter @shop/admin dev",
+    "dev:storefront": "bun run --filter @shop/storefront dev"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "turbo": "^2.11.17"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": "1.4.5"
+    }
+  }
+}
