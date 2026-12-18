@@ -30,6 +30,7 @@ yarn-error.log*
 
 # dotenv environment variable files
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -49,10 +50,7 @@ yarn-error.log*
 
 # agents
 .agents
+.claude
 
 # typescript
-*.tsbuildinfo
 next-env.d.ts
-
-# testing
-coverage

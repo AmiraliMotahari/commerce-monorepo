@@ -1,0 +1,46 @@
+# deps & build
+**/node_modules
+**/.next
+**/out
+**/build
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# git / ide
+.git
+.github
+.vscode
+.idea
+**/*.md
+!README.md
+todo.md
+todo.mdx
+docker-readme.md
+AGENTS.md
+CLAUDE.md
+test.ws.html
+notes.txt
+certificates
+.agents
+.claude
+skills-lock.json
+
+# env & local
+**/.env
+**/.env.*
+!**/.env.example
+.DS_Store
+*.pem
+**/*.log
+
+# docker / ci (not needed in image context)
+Dockerfile*
+docker-compose*.yml
+docker-compose*.yaml
+compose.yml
+.gitlab-ci.yml
+**/.eslintrc*
+**/eslint.config.*

@@ -6,7 +6,7 @@
   "peerDependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7"
+    "typescript": "^5"
   },
   "exports": {
     "./globals.css": "./src/styles/globals.css",
@@ -36,12 +36,15 @@
   },
   "module": "index.ts",
   "scripts": {
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

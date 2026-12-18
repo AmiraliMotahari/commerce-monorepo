@@ -1,6 +1,5 @@
 {
   "name": "@shop/monorepo",
-  "module": "index.ts",
   "type": "module",
   "private": true,
   "workspaces": [
@@ -21,12 +20,14 @@
     "turbo": "^2.11.17"
   },
   "peerDependencies": {
-    "typescript": "^7"
+    "typescript": "^5"
   },
   "devEngines": {
     "packageManager": {
       "name": "bun",
       "version": "1.4.5"
     }
-  }
+  },
+  "ignoreScripts": ["sharp", "unrs-resolver"],
+  "trustedDependencies": ["sharp", "unrs-resolver"]
 }
