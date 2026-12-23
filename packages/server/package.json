@@ -12,6 +12,7 @@
     "./service/*": "./src/service/*.ts",
     "./auth": "./src/auth/index.ts",
     "./auth/*": "./src/auth/*.ts",
+    "./backend": "./src/backend/index.ts",
     "./lib/*": "./src/lib/*.ts"
   },
   "dependencies": {

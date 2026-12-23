@@ -7,7 +7,9 @@ if (!backendUrl && process.env.NODE_ENV === "production") {
   throw new Error("Missing required runtime env BACKEND_URL");
 }
 
-const allowInsecureTls = true;
+const allowInsecureTls =
+  process.env.BACKEND_TLS_INSECURE === "true" &&
+  process.env.NODE_ENV !== "production";
 
 export const axiosClient = axios.create({
   baseURL: backendUrl,

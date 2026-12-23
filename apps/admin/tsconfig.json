@@ -20,7 +20,8 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@shop/ui/*": ["../../packages/ui/src/*"]
+      "@shop/ui/*": ["../../packages/ui/src/*"],
+      "@shop/server/*": ["../../packages/server/src/*"]
     }
   },
   "include": [

@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  transpilePackages: ["@shop/ui"],
+  transpilePackages: ["@shop/ui", "@shop/server"],
   turbopack: {
     rules: {
       "*.css": {
