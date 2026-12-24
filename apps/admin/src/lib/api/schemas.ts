@@ -230,6 +230,10 @@ export const schemaVersionSchema = z.coerce
   .int("Version must be a whole number.")
   .min(1, "Version must be at least 1.");
 
+export const categorySchemaLookupSchema = z.object({
+  categoryId: uuidSchema,
+});
+
 export const schemaCreateSchema = z.object({
   categoryId: uuidSchema,
   definition: jsonObjectSchema,

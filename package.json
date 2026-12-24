@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "dev:admin": "bun run --filter @shop/admin dev",
     "dev:storefront": "bun run --filter @shop/storefront dev",
+    "seed:admin": "bun run scripts/seed-admin.ts",
     "sync:list": "bun run syncpack list",
     "sync:json": "bun run syncpack json",
     "sync:lint": "bun run syncpack lint",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PlusIcon, SaveIcon } from "lucide-react";
 import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Checkbox } from "@shop/ui/components/checkbox";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -18,14 +19,49 @@ import { addVariantAction, updateVariantAction } from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { firstFieldError } from "@/lib/action-result";
-import type { ProductVariantResponse } from "@/lib/api/contracts";
+import type {
+  CategorySchemaResponse,
+  ProductVariantResponse,
+} from "@/lib/api/contracts";
+import {
+  parseCatalogSchema,
+  summarizeCatalogValue,
+  type CatalogSchemaSection,
+} from "@/lib/catalog-schema";
 import { formatAmount } from "@/lib/format";
+import { SchemaObjectEditor } from "./schema-object-editor";
 
-export function AddVariantForm({ productId }: { productId: string }) {
+function optionsSectionFromSchema(schema?: CategorySchemaResponse | null) {
+  if (!schema) {
+    return {
+      supported: false,
+      fields: [],
+      reason:
+        "No category schema version is available for this product, so enter options as a JSON object.",
+    } satisfies CatalogSchemaSection;
+  }
+  return parseCatalogSchema(schema.definition).options;
+}
+
+export function AddVariantForm({
+  productId,
+  schema,
+}: {
+  productId: string;
+  schema?: CategorySchemaResponse | null;
+}) {
   const [sku, setSku] = useState("");
   const [options, setOptions] = useState("{}");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("0");
+  const optionsSection = useMemo(
+    () => optionsSectionFromSchema(schema),
+    [schema],
+  );
+  const optionsInputId =
+    optionsSection.supported && optionsSection.fields[0]
+      ? `new-variant-options-${optionsSection.fields[0].key}`
+      : "new-variant-options-json";
   const { formAction, result, isPending, reset } = useStateAction(
     addVariantAction,
     {
@@ -39,14 +75,16 @@ export function AddVariantForm({ productId }: { productId: string }) {
       },
     },
   );
+  const optionsError = firstFieldError(result, "options");
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="productId" value={productId} />
+      <input type="hidden" name="options" value={options} />
       <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={Boolean(firstFieldError(result, "sku"))}>
             <FieldLabel htmlFor="new-variant-sku">SKU</FieldLabel>
             <Input
@@ -61,23 +99,6 @@ export function AddVariantForm({ productId }: { productId: string }) {
               required
             />
             <FieldError>{firstFieldError(result, "sku")}</FieldError>
-          </Field>
-
-          <Field data-invalid={Boolean(firstFieldError(result, "options"))}>
-            <FieldLabel htmlFor="new-variant-options">
-              Options (JSON object)
-            </FieldLabel>
-            <Input
-              id="new-variant-options"
-              name="options"
-              className="h-9 font-mono text-xs"
-              value={options}
-              onChange={(event) => setOptions(event.target.value)}
-              placeholder={'{"size":"M"}'}
-              aria-invalid={Boolean(firstFieldError(result, "options"))}
-              required
-            />
-            <FieldError>{firstFieldError(result, "options")}</FieldError>
           </Field>
 
           <Field data-invalid={Boolean(firstFieldError(result, "price"))}>
@@ -118,6 +139,29 @@ export function AddVariantForm({ productId }: { productId: string }) {
             <FieldError>{firstFieldError(result, "quantity")}</FieldError>
           </Field>
         </div>
+
+        <Field data-invalid={Boolean(optionsError)}>
+          <FieldLabel htmlFor={optionsInputId}>Variant options</FieldLabel>
+          <FieldDescription>
+            {schema
+              ? `Values are generated from schema version ${schema.version} for this product.`
+              : "Enter a JSON object for this variant's options."}
+          </FieldDescription>
+          <SchemaObjectEditor
+            key={
+              schema
+                ? `${schema.category_id}-${schema.version}`
+                : "options-fallback"
+            }
+            idPrefix="new-variant-options"
+            section={optionsSection}
+            value={options}
+            onChange={setOptions}
+            invalid={Boolean(optionsError)}
+            compact
+          />
+          <FieldError>{optionsError}</FieldError>
+        </Field>
       </FieldGroup>
 
       <SubmitButton pendingText="Adding variant…" pending={isPending}>
@@ -131,9 +175,11 @@ export function AddVariantForm({ productId }: { productId: string }) {
 export function VariantEditForm({
   productId,
   variant,
+  schema,
 }: {
   productId: string;
   variant: ProductVariantResponse;
+  schema?: CategorySchemaResponse | null;
 }) {
   const { formAction, result, isPending } = useStateAction(
     updateVariantAction,
@@ -148,6 +194,14 @@ export function VariantEditForm({
     String(variant.available_quantity),
   );
   const [isActive, setIsActive] = useState(variant.is_active ?? true);
+  const optionsSection = useMemo(
+    () => (schema ? parseCatalogSchema(schema.definition).options : null),
+    [schema],
+  );
+  const optionSummary = summarizeCatalogValue(
+    optionsSection,
+    variant.options ?? {},
+  );
 
   return (
     <form
@@ -162,9 +216,28 @@ export function VariantEditForm({
           <p className="font-mono text-sm font-medium">
             {variant.sku || "No SKU"}
           </p>
-          <pre className="mt-1 max-w-full overflow-x-auto rounded-md bg-muted/60 px-2 py-1 font-mono text-[11px] leading-5 text-muted-foreground">
-            {JSON.stringify(variant.options ?? {}, null, 0)}
-          </pre>
+          {optionSummary.length > 0 ? (
+            <dl className="mt-1.5 flex flex-wrap gap-1.5">
+              {optionSummary.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-1 text-[11px]"
+                >
+                  <dt className="text-muted-foreground">{item.label}</dt>
+                  <dd className="font-medium text-foreground">
+                    {item.displayValue}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              No options set.
+            </p>
+          )}
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Options are fixed after creation.
+          </p>
         </div>
         <p className="text-xs text-muted-foreground">
           Current price {formatAmount(variant.price)}

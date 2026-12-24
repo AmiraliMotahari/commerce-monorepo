@@ -39,7 +39,7 @@ export default function ProtectedError({
         </CardHeader>
         <CardContent className="space-y-4">
           {process.env.NODE_ENV === "development" && error.message ? (
-            <p className="rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 break-words">
+            <p className="rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 wrap-break-word">
               {error.message}
             </p>
           ) : null}

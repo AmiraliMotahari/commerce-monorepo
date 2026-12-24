@@ -8,14 +8,32 @@ import {
   returnServerError,
 } from "@/lib/safe-action";
 import {
+  categorySchemaLookupSchema,
   schemaCreateFormSchema,
   schemaLifecycleFormSchema,
 } from "@/lib/api/schemas";
 import {
   createCategorySchema,
   deprecateCategorySchema,
+  getCurrentCategorySchema,
   publishCategorySchema,
 } from "@/lib/api/services";
+
+export const loadCategorySchemaAction = adminActionClient
+  .metadata({ actionName: "load-category-schema" })
+  .inputSchema(categorySchemaLookupSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const result = await getCurrentCategorySchema(
+      ctx.sessionKey,
+      parsedInput.categoryId,
+    );
+
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
+
+    return result.data;
+  });
 
 export const createSchemaAction = adminActionClient
   .metadata({ actionName: "create-schema" })

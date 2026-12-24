@@ -368,6 +368,35 @@ export function getCategorySchema(
   );
 }
 
+export function getCurrentCategorySchema(
+  sessionKey: string,
+  categoryId: string,
+) {
+  return withService("getCurrentCategorySchema", async () => {
+    const maxVersion = 200;
+
+    for (let version = 1; version <= maxVersion; version += 1) {
+      try {
+        const schema = await adminRead<CategorySchemaResponse>(sessionKey, {
+          method: "GET",
+          path: `/api/v1/categories/${encode(categoryId)}/schemas/${version}`,
+        });
+        if (schema.is_default) return schema;
+      } catch (error) {
+        if (error instanceof BackendRequestError && error.status === 404) {
+          return null;
+        }
+        throw error;
+      }
+    }
+
+    throw new BackendRequestError(
+      "Could not locate the current category schema.",
+      { code: "UNAVAILABLE" },
+    );
+  });
+}
+
 export function createCategorySchema(
   sessionKey: string,
   categoryId: string,

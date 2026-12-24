@@ -43,7 +43,9 @@ import { PageLoading } from "@/components/shared/page-loading";
 import { BackLink } from "@/components/shared/back-link";
 import { PageHeader } from "@/components/shared/page-header";
 import { uuidSchema } from "@/lib/api/schemas";
+import type { CategorySchemaResponse } from "@/lib/api/contracts";
 import {
+  getCategorySchema,
   getProduct,
   listCategories,
 } from "@/lib/api/services";
@@ -93,6 +95,20 @@ async function ProductDetailPageContent({
 
   const product = unwrapServiceResult(productResult);
   const categories = unwrapServiceResult(categoriesResult);
+
+  let schema: CategorySchemaResponse | null = null;
+  if (product.schema_version != null) {
+    const schemaResult = await getCategorySchema(
+      session.sessionKey,
+      product.category_id,
+      product.schema_version,
+    );
+    if (schemaResult.success) {
+      schema = schemaResult.data;
+    } else if (schemaResult.errorCode !== "NOT_FOUND") {
+      unwrapServiceResult(schemaResult);
+    }
+  }
 
   const category = categories.find(
     (item) => item.id === product.category_id,
@@ -145,6 +161,7 @@ async function ProductDetailPageContent({
                   action={updateStructuredProductAction}
                   categories={categories}
                   product={product}
+                  schema={schema}
                   submitLabel="Save product"
                 />
               ) : (
@@ -182,6 +199,7 @@ async function ProductDetailPageContent({
                         key={variant.id}
                         productId={product.id}
                         variant={variant}
+                        schema={schema}
                       />
                     ))}
                   </div>
@@ -192,11 +210,11 @@ async function ProductDetailPageContent({
                 <div className="space-y-1">
                   <h3 className="text-sm font-semibold">Add a variant</h3>
                   <p className="text-xs text-muted-foreground">
-                    New variants require a unique SKU, options JSON, price, and
-                    initial quantity.
+                    New variants require a unique SKU, options for the product
+                    schema, price, and initial quantity.
                   </p>
                 </div>
-                <AddVariantForm productId={product.id} />
+                <AddVariantForm productId={product.id} schema={schema} />
               </CardContent>
             </Card>
           ) : null}

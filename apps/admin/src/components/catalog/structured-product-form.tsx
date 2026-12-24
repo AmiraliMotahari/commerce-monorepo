@@ -1,10 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useStateAction } from "next-safe-action/hooks";
+import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangleIcon,
+  BookOpenTextIcon,
+  Loader2Icon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useAction, useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription } from "@shop/ui/components/alert";
+import { Badge } from "@shop/ui/components/badge";
 import { Button } from "@shop/ui/components/button";
 import {
   Field,
@@ -24,14 +33,21 @@ import type {
   createStructuredProductAction,
   updateStructuredProductAction,
 } from "@/actions/products";
+import { loadCategorySchemaAction } from "@/actions/schemas";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { firstFieldError, type ActionResultLike } from "@/lib/action-result";
 import type {
   CategoryResponse,
+  CategorySchemaResponse,
   ProductResponse,
 } from "@/lib/api/contracts";
+import {
+  parseCatalogSchema,
+  type CatalogSchemaSection,
+} from "@/lib/catalog-schema";
 import { prettyJson } from "@/lib/format";
+import { SchemaObjectEditor } from "./schema-object-editor";
 
 type StructuredFormAction =
   | typeof createStructuredProductAction
@@ -55,16 +71,20 @@ function newVariant(id: number): VariantDraft {
   };
 }
 
+type SchemaLoadStatus = "idle" | "loading" | "ready" | "missing" | "error";
+
 export function StructuredProductForm({
   action,
   categories,
   product,
+  schema,
   submitLabel = "Create structured product",
   pendingText = "Saving product…",
 }: {
   action: StructuredFormAction;
   categories: CategoryResponse[];
   product?: ProductResponse;
+  schema?: CategorySchemaResponse | null;
   submitLabel?: string;
   pendingText?: string;
 }) {
@@ -74,16 +94,87 @@ export function StructuredProductForm({
       if (data?.message) toast.success(data.message);
     },
   });
+  const { executeAsync: loadSchema } = useAction(loadCategorySchemaAction);
   const [name, setName] = useState(product?.name ?? "");
   const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [attributes, setAttributes] = useState(
     prettyJson(product?.attributes ?? {}),
   );
+  const [activeSchema, setActiveSchema] =
+    useState<CategorySchemaResponse | null>(schema ?? null);
+  const [schemaStatus, setSchemaStatus] = useState<SchemaLoadStatus>(
+    isEdit ? (schema ? "ready" : "missing") : "idle",
+  );
+  const [schemaError, setSchemaError] = useState<string | null>(null);
+  const schemaRequestRef = useRef(0);
   const nextVariantId = useRef(2);
   const [variants, setVariants] = useState<VariantDraft[]>([
     newVariant(1),
   ]);
+
+  const schemaView = useMemo(
+    () => (activeSchema ? parseCatalogSchema(activeSchema.definition) : null),
+    [activeSchema],
+  );
+  const attributesSection: CatalogSchemaSection | null =
+    schemaView?.attributes ?? null;
+  const optionsSection: CatalogSchemaSection | null =
+    schemaView?.options ?? null;
+  const schemaLink = activeSchema
+    ? `/schemas?category=${encodeURIComponent(activeSchema.category_id)}&version=${activeSchema.version}`
+    : categoryId
+      ? `/schemas?category=${encodeURIComponent(categoryId)}`
+      : "/schemas";
+
+  async function loadSchemaForCategory(nextCategoryId: string) {
+    const requestId = schemaRequestRef.current + 1;
+    schemaRequestRef.current = requestId;
+    setActiveSchema(null);
+    setSchemaError(null);
+
+    if (!nextCategoryId) {
+      setSchemaStatus("idle");
+      return;
+    }
+
+    setSchemaStatus("loading");
+
+    try {
+      const loadResult = await loadSchema({ categoryId: nextCategoryId });
+      if (requestId !== schemaRequestRef.current) return;
+
+      if (loadResult.data) {
+        setActiveSchema(loadResult.data);
+        setSchemaStatus("ready");
+        return;
+      }
+      if (loadResult.data === null) {
+        setSchemaStatus("missing");
+        return;
+      }
+
+      setSchemaStatus("error");
+      setSchemaError(
+        loadResult.serverError?.message ??
+          "Could not load the category schema.",
+      );
+    } catch {
+      if (requestId !== schemaRequestRef.current) return;
+      setSchemaStatus("error");
+      setSchemaError("Could not load the category schema.");
+    }
+  }
+
+  function handleCategoryChange(nextCategoryId: string) {
+    if (nextCategoryId === categoryId) return;
+    setCategoryId(nextCategoryId);
+    setAttributes("{}");
+    setVariants((current) =>
+      current.map((variant) => ({ ...variant, options: "{}" })),
+    );
+    void loadSchemaForCategory(nextCategoryId);
+  }
 
   const variantErrors = Object.entries(
     (result as ActionResultLike).validationErrors?.fieldErrors ?? {},
@@ -123,12 +214,27 @@ export function StructuredProductForm({
       quantity,
     })),
   );
+  const fallbackAttributesSection: CatalogSchemaSection = {
+    supported: false,
+    fields: [],
+    reason:
+      "No category schema version is available for this product, so enter its attributes as a JSON object.",
+  };
+  const attributesEditorSection = isEdit
+    ? (attributesSection ?? fallbackAttributesSection)
+    : attributesSection;
+  const attributesInputId =
+    attributesEditorSection?.supported && attributesEditorSection.fields[0]
+      ? `structured-attributes-${attributesEditorSection.fields[0].key}`
+      : "structured-attributes-json";
+  const canSubmit = isEdit || schemaStatus === "ready";
 
   return (
     <form action={formAction} className="space-y-6">
       {product ? (
         <input type="hidden" name="productId" value={product.id} />
       ) : null}
+      <input type="hidden" name="attributes" value={attributes} />
       {!isEdit ? (
         <input type="hidden" name="variants" value={variantsPayload} />
       ) : null}
@@ -161,7 +267,7 @@ export function StructuredProductForm({
               name="category_id"
               className="w-full [&_select]:h-9 [&_select]:md:text-sm"
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
+              onChange={(event) => handleCategoryChange(event.target.value)}
               aria-invalid={Boolean(firstFieldError(result, "category_id"))}
               required
             >
@@ -199,24 +305,100 @@ export function StructuredProductForm({
         </Field>
 
         <Field data-invalid={Boolean(firstFieldError(result, "attributes"))}>
-          <FieldLabel htmlFor="structured-attributes">
-            Product attributes (JSON)
-          </FieldLabel>
-          <Textarea
-            id="structured-attributes"
-            name="attributes"
-            rows={7}
-            spellCheck={false}
-            className="min-h-36 font-mono text-xs md:text-xs"
-            value={attributes}
-            onChange={(event) => setAttributes(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(result, "attributes"))}
-            required
-          />
-          <FieldDescription>
-            Enter a JSON object that follows the category schema for this
-            product.
-          </FieldDescription>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <FieldLabel
+                htmlFor={
+                  attributesEditorSection ? attributesInputId : undefined
+                }
+              >
+                Product attributes
+              </FieldLabel>
+              <FieldDescription>
+                {isEdit
+                  ? "These fields come from the schema version pinned to this product."
+                  : "Choose a category to load its published schema, then fill in the generated fields."}
+              </FieldDescription>
+            </div>
+            {activeSchema ? (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Badge variant="outline">
+                  Schema v{activeSchema.version}
+                </Badge>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={schemaLink}>
+                    <BookOpenTextIcon />
+                    View schema
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          {isEdit ? (
+            attributesEditorSection ? (
+              <SchemaObjectEditor
+                key={`${activeSchema?.category_id ?? "edit"}-${activeSchema?.version ?? "none"}`}
+                idPrefix="structured-attributes"
+                section={attributesEditorSection}
+                value={attributes}
+                onChange={setAttributes}
+                invalid={Boolean(firstFieldError(result, "attributes"))}
+              />
+            ) : null
+          ) : schemaStatus === "idle" ? (
+            <p className="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground">
+              Select a category to load its attribute fields.
+            </p>
+          ) : schemaStatus === "loading" ? (
+            <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-4 text-sm text-muted-foreground">
+              <Loader2Icon className="size-4 animate-spin" />
+              Loading category schema…
+            </div>
+          ) : schemaStatus === "missing" ? (
+            <Alert>
+              <AlertTriangleIcon />
+              <AlertDescription>
+                This category has no published schema.{" "}
+                <Link
+                  href={schemaLink}
+                  className="font-medium underline underline-offset-4"
+                >
+                  Open the schema builder
+                </Link>{" "}
+                to create and publish one before creating a structured product.
+              </AlertDescription>
+            </Alert>
+          ) : schemaStatus === "error" ? (
+            <Alert variant="destructive">
+              <AlertTriangleIcon />
+              <AlertDescription>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {schemaError ?? "Could not load the category schema."}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void loadSchemaForCategory(categoryId)}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : attributesEditorSection ? (
+            <SchemaObjectEditor
+              key={`${activeSchema?.category_id ?? categoryId}-${activeSchema?.version ?? "none"}`}
+              idPrefix="structured-attributes"
+              section={attributesEditorSection}
+              value={attributes}
+              onChange={setAttributes}
+              invalid={Boolean(firstFieldError(result, "attributes"))}
+            />
+          ) : null}
+
           <FieldError>{firstFieldError(result, "attributes")}</FieldError>
         </Field>
       </FieldGroup>
@@ -263,7 +445,7 @@ export function StructuredProductForm({
                   </Button>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.1fr_1fr_0.7fr_0.7fr]">
+                <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <label
                       className="text-xs font-medium text-muted-foreground"
@@ -280,27 +462,6 @@ export function StructuredProductForm({
                       }
                       placeholder="SHIRT-BLK-M"
                       maxLength={64}
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      className="text-xs font-medium text-muted-foreground"
-                      htmlFor={`variant-options-${variant.id}`}
-                    >
-                      Options (JSON)
-                    </label>
-                    <Input
-                      id={`variant-options-${variant.id}`}
-                      className="h-9 bg-background font-mono text-xs"
-                      value={variant.options}
-                      onChange={(event) =>
-                        updateVariant(variant.id, {
-                          options: event.target.value,
-                        })
-                      }
-                      placeholder={'{"size":"M"}'}
                       required
                     />
                   </div>
@@ -353,13 +514,62 @@ export function StructuredProductForm({
                     />
                   </div>
                 </div>
+
+                <div className="mt-3 space-y-1.5">
+                  <label
+                    className="text-xs font-medium text-muted-foreground"
+                    htmlFor={
+                      schemaStatus === "ready" && optionsSection
+                        ? optionsSection.supported && optionsSection.fields[0]
+                          ? `variant-options-${variant.id}-${optionsSection.fields[0].key}`
+                          : `variant-options-${variant.id}-json`
+                        : undefined
+                    }
+                  >
+                    Variant options
+                  </label>
+
+                  {schemaStatus === "ready" && optionsSection ? (
+                    <SchemaObjectEditor
+                      key={`${variant.id}-${activeSchema?.category_id ?? categoryId}-${activeSchema?.version ?? "none"}`}
+                      idPrefix={`variant-options-${variant.id}`}
+                      section={optionsSection}
+                      value={variant.options}
+                      onChange={(nextOptions) =>
+                        updateVariant(variant.id, { options: nextOptions })
+                      }
+                      compact
+                    />
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">
+                      {schemaStatus === "idle"
+                        ? "Select a category to load the variant option fields."
+                        : schemaStatus === "loading"
+                          ? "Loading variant option fields…"
+                          : schemaStatus === "missing"
+                            ? "Publish a category schema to configure variant options."
+                            : schemaStatus === "error"
+                              ? "Variant option fields are unavailable until the category schema loads."
+                              : "Variant option fields are unavailable."}
+                    </p>
+                  )}
+
+                  <p className="text-[11px] text-muted-foreground">
+                    Options must match the category schema. SKU and options are
+                    fixed once saved.
+                  </p>
+                </div>
               </div>
             ))}
           </div>
         </section>
       ) : null}
 
-      <SubmitButton pendingText={pendingText} pending={isPending}>
+      <SubmitButton
+        pendingText={pendingText}
+        pending={isPending}
+        disabled={!canSubmit}
+      >
         {submitLabel}
       </SubmitButton>
     </form>
