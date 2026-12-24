@@ -1,5 +1,31 @@
 import { z } from "zod";
 
+export function formDataSchema<Schema extends z.ZodTypeAny>(
+  schema: Schema,
+  extract: (formData: FormData) => unknown,
+) {
+  return z.instanceof(FormData).transform((formData, ctx) => {
+    const parsed = schema.safeParse(extract(formData));
+
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        ctx.addIssue({
+          code: "custom",
+          path: issue.path.length > 1 ? [issue.path[0]] : issue.path,
+          message: issue.message,
+        });
+      }
+      return z.NEVER;
+    }
+
+    return parsed.data;
+  });
+}
+
+export function formBoolean(value: FormDataEntryValue | null) {
+  return value === "on" || value === "true" || value === "1";
+}
+
 function emptyStringAsUndefined(value: unknown) {
   if (typeof value === "string" && value.trim() === "") return undefined;
   return value;
@@ -247,3 +273,147 @@ export function parseVariantsFromForm(formData: FormData) {
 
   return variants;
 }
+
+export const loginFormSchema = formDataSchema(
+  loginSchema.extend({ next: z.string().nullable() }),
+  (formData) => ({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    next: formData.get("next"),
+  }),
+);
+
+export const categoryCreateFormSchema = formDataSchema(
+  categorySchema,
+  (formData) => ({ name: formData.get("name") }),
+);
+
+export const categoryUpdateFormSchema = formDataSchema(
+  categorySchema.extend({ categoryId: uuidSchema }),
+  (formData) => ({
+    categoryId: formData.get("categoryId"),
+    name: formData.get("name"),
+  }),
+);
+
+export const categoryDeleteFormSchema = formDataSchema(
+  z.object({ categoryId: uuidSchema }),
+  (formData) => ({ categoryId: formData.get("categoryId") }),
+);
+
+function simpleProductFormExtract(formData: FormData) {
+  return {
+    category_id: formData.get("category_id"),
+    name: formData.get("name"),
+    description: formData.get("description"),
+    price: formData.get("price"),
+  };
+}
+
+export const simpleProductCreateFormSchema = formDataSchema(
+  simpleProductSchema,
+  simpleProductFormExtract,
+);
+
+export const simpleProductUpdateFormSchema = formDataSchema(
+  simpleProductSchema.extend({ productId: uuidSchema }),
+  (formData) => ({
+    ...simpleProductFormExtract(formData),
+    productId: formData.get("productId"),
+  }),
+);
+
+function structuredProductCreateExtract(formData: FormData) {
+  return {
+    category_id: formData.get("category_id"),
+    name: formData.get("name"),
+    description: formData.get("description"),
+    attributes: formData.get("attributes"),
+    variants: formData.get("variants"),
+  };
+}
+
+export const structuredProductCreateFormSchema = formDataSchema(
+  structuredProductSchema,
+  structuredProductCreateExtract,
+);
+
+export const structuredProductUpdateFormSchema = formDataSchema(
+  structuredProductUpdateSchema,
+  (formData) => ({
+    productId: formData.get("productId"),
+    name: formData.get("name"),
+    description: formData.get("description"),
+    attributes: formData.get("attributes"),
+  }),
+);
+
+export const addVariantFormSchema = formDataSchema(
+  variantSchema.extend({ productId: uuidSchema }),
+  (formData) => ({
+    productId: formData.get("productId"),
+    sku: formData.get("sku"),
+    options: formData.get("options"),
+    price: formData.get("price"),
+    quantity: formData.get("quantity"),
+  }),
+);
+
+export const updateVariantFormSchema = formDataSchema(
+  variantUpdateSchema,
+  (formData) => ({
+    productId: formData.get("productId"),
+    variantId: formData.get("variantId"),
+    price: formData.get("price"),
+    quantity: formData.get("quantity"),
+    is_active: formBoolean(formData.get("is_active")),
+  }),
+);
+
+export const stockFormSchema = formDataSchema(stockSchema, (formData) => ({
+  productId: formData.get("productId"),
+  quantity: formData.get("quantity"),
+}));
+
+export const deleteProductFormSchema = formDataSchema(
+  z.object({ productId: uuidSchema }),
+  (formData) => ({ productId: formData.get("productId") }),
+);
+
+export const orderStatusFormSchema = formDataSchema(
+  orderStatusUpdateSchema,
+  (formData) => ({
+    orderId: formData.get("orderId"),
+    status: formData.get("status"),
+  }),
+);
+
+export const schemaCreateFormSchema = formDataSchema(
+  schemaCreateSchema,
+  (formData) => ({
+    categoryId: formData.get("categoryId"),
+    definition: formData.get("definition"),
+  }),
+);
+
+export const schemaLifecycleFormSchema = formDataSchema(
+  schemaLifecycleSchema,
+  (formData) => ({
+    categoryId: formData.get("categoryId"),
+    version: formData.get("version"),
+  }),
+);
+
+export const profileFormSchema = formDataSchema(
+  profileSchema,
+  (formData) => ({ name: formData.get("name") }),
+);
+
+export const passwordChangeFormSchema = formDataSchema(
+  passwordChangeSchema,
+  (formData) => ({
+    current_password: formData.get("current_password"),
+    new_password: formData.get("new_password"),
+    confirm_password: formData.get("confirm_password"),
+  }),
+);

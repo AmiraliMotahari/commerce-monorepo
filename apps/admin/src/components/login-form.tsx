@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { ArrowRightIcon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 
 import {
   Field,
@@ -14,10 +15,7 @@ import { Input } from "@shop/ui/components/input";
 import { loginAction } from "@/actions/auth";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 
 export function LoginForm({
   nextPath,
@@ -26,7 +24,7 @@ export function LoginForm({
   nextPath: string;
   expired: boolean;
 }) {
-  const [state, formAction] = useActionState(loginAction, initialActionState);
+  const { formAction, result, isPending } = useStateAction(loginAction);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -40,10 +38,10 @@ export function LoginForm({
         </div>
       ) : null}
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(firstFieldError(state, "email"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "email"))}>
           <FieldLabel htmlFor="login-email">Email</FieldLabel>
           <Input
             id="login-email"
@@ -54,13 +52,13 @@ export function LoginForm({
             className="h-9 md:text-sm"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "email"))}
+            aria-invalid={Boolean(firstFieldError(result, "email"))}
             required
           />
-          <FieldError>{firstFieldError(state, "email")}</FieldError>
+          <FieldError>{firstFieldError(result, "email")}</FieldError>
         </Field>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "password"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "password"))}>
           <FieldLabel htmlFor="login-password">Password</FieldLabel>
           <Input
             id="login-password"
@@ -70,14 +68,18 @@ export function LoginForm({
             className="h-9 md:text-sm"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "password"))}
+            aria-invalid={Boolean(firstFieldError(result, "password"))}
             required
           />
-          <FieldError>{firstFieldError(state, "password")}</FieldError>
+          <FieldError>{firstFieldError(result, "password")}</FieldError>
         </Field>
       </FieldGroup>
 
-      <SubmitButton className="h-9 w-full" pendingText="Signing in…">
+      <SubmitButton
+        className="h-9 w-full"
+        pendingText="Signing in…"
+        pending={isPending}
+      >
         Sign in to operations
         <ArrowRightIcon />
       </SubmitButton>

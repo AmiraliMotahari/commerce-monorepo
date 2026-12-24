@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { BackendRequestError } from "@shop/server/backend";
-import { adminWrite } from "@/lib/api/admin";
+import { addProductImage } from "@/lib/api/services";
 import { uuidSchema } from "@/lib/api/schemas";
 import { readAdminSession } from "@/lib/auth/session";
 import {
@@ -60,18 +59,25 @@ export async function POST(request: Request, context: RouteContext) {
     return errorResponse("The encoded image exceeds the API size limit.", 413);
   }
 
-  try {
-    const created = await adminWrite<{ id: string }>(session, {
-      method: "POST",
-      path: `/api/v1/products/${encodeURIComponent(id.data)}/images`,
-      body: { content },
-    });
+  const result = await addProductImage(
+    session.sessionKey,
+    id.data,
+    content,
+  );
 
-    return NextResponse.json({ id: created.id }, { status: 201 });
-  } catch (error) {
-    if (error instanceof BackendRequestError) {
-      return errorResponse(error.message, error.status || 502);
-    }
-    return errorResponse("The image could not be uploaded.", 502);
+  if (!result.success) {
+    const status =
+      result.errorCode === "UNAUTHENTICATED"
+        ? 401
+        : result.errorCode === "VALIDATION_ERROR"
+          ? 400
+          : result.errorCode === "NOT_FOUND"
+            ? 404
+            : result.errorCode === "FORBIDDEN"
+              ? 403
+              : 502;
+    return errorResponse(result.error.message, status);
   }
+
+  return NextResponse.json({ id: result.data.id }, { status: 201 });
 }

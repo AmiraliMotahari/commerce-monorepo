@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  categoryCreateFormSchema,
   categorySchema,
   passwordChangeSchema,
   simpleProductSchema,
+  structuredProductCreateFormSchema,
   structuredProductSchema,
+  updateVariantFormSchema,
   variantSchema,
 } from "./schemas";
 
@@ -186,6 +189,59 @@ describe("structuredProductSchema", () => {
         ]),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("form schemas", () => {
+  it("validates FormData through the underlying schema", () => {
+    const formData = new FormData();
+    formData.set("name", "  Outerwear  ");
+
+    expect(categoryCreateFormSchema.parse(formData)).toEqual({
+      name: "Outerwear",
+    });
+  });
+
+  it("flattens nested variant validation failures to the variants field", () => {
+    const formData = new FormData();
+    formData.set("category_id", categoryId);
+    formData.set("name", "Structured shirt");
+    formData.set("description", "A shirt");
+    formData.set("attributes", '{"material":"cotton"}');
+    formData.set(
+      "variants",
+      JSON.stringify([
+        { sku: "BAD SKU", options: "{}", price: "25", quantity: "3" },
+      ]),
+    );
+
+    const parsed = structuredProductCreateFormSchema.safeParse(formData);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(
+        parsed.error.issues.some(
+          (issue) =>
+            issue.path.length === 1 && issue.path[0] === "variants",
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("converts the variant active checkbox value to a boolean", () => {
+    const formData = new FormData();
+    formData.set("productId", categoryId);
+    formData.set("variantId", categoryId);
+    formData.set("price", "19.99");
+    formData.set("quantity", "2");
+    formData.set("is_active", "off");
+
+    expect(updateVariantFormSchema.parse(formData)).toEqual({
+      productId: categoryId,
+      variantId: categoryId,
+      price: 19.99,
+      quantity: 2,
+      is_active: false,
+    });
   });
 });
 

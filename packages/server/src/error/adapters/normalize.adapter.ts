@@ -2,6 +2,7 @@ import { AppError } from "../core/app-error";
 import { normalizeError } from "../core/normalize-error";
 
 import { fromAxiosError } from "./axios.adapter";
+import { fromBackendRequestError } from "./backend-error.adapter";
 import { fromExternalBackendError } from "./external-backend.adapter";
 import { fromPostgresError } from "./postgres.adapter";
 import { fromZodError } from "./zod.adapter";
@@ -13,6 +14,7 @@ export type NormalizeWithAdaptersOptions = {
 };
 
 export const applicationErrorAdapters = [
+  fromBackendRequestError,
   fromExternalBackendError,
   fromZodError,
 
@@ -20,6 +22,7 @@ export const applicationErrorAdapters = [
 ] satisfies readonly ErrorAdapter[];
 
 export const serverErrorAdapters = [
+  fromBackendRequestError,
   fromExternalBackendError,
   fromZodError,
   fromAxiosError,

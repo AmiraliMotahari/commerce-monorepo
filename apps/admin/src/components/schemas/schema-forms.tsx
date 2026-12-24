@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { BookOpenTextIcon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 import {
@@ -35,11 +36,7 @@ import {
 } from "@/actions/schemas";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 import type { CategoryResponse } from "@/lib/api/contracts";
 
 export function SchemaCreateForm({
@@ -49,20 +46,19 @@ export function SchemaCreateForm({
   categories: CategoryResponse[];
   selectedCategoryId?: string;
 }) {
-  const [state, formAction] = useActionState(
+  const { formAction, result, isPending } = useStateAction(
     createSchemaAction,
-    initialActionState,
   );
   const [categoryId, setCategoryId] = useState(selectedCategoryId ?? "");
   const [definition, setDefinition] = useState("{}");
 
   return (
     <form action={formAction} className="space-y-4">
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
         <Field
-          data-invalid={Boolean(firstFieldError(state, "categoryId"))}
+          data-invalid={Boolean(firstFieldError(result, "categoryId"))}
         >
           <FieldLabel htmlFor="schema-create-category">Category</FieldLabel>
           <NativeSelect
@@ -71,7 +67,7 @@ export function SchemaCreateForm({
             className="w-full [&_select]:h-9 [&_select]:md:text-sm"
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "categoryId"))}
+            aria-invalid={Boolean(firstFieldError(result, "categoryId"))}
             required
           >
             <NativeSelectOption value="">
@@ -83,10 +79,10 @@ export function SchemaCreateForm({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <FieldError>{firstFieldError(state, "categoryId")}</FieldError>
+          <FieldError>{firstFieldError(result, "categoryId")}</FieldError>
         </Field>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "definition"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "definition"))}>
           <FieldLabel htmlFor="schema-create-definition">
             Definition (JSON object)
           </FieldLabel>
@@ -98,14 +94,14 @@ export function SchemaCreateForm({
             className="min-h-40 font-mono text-xs md:text-xs"
             value={definition}
             onChange={(event) => setDefinition(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "definition"))}
+            aria-invalid={Boolean(firstFieldError(result, "definition"))}
             required
           />
           <FieldDescription>
             Creates a new draft version. The definition is validated by the
             API when published.
           </FieldDescription>
-          <FieldError>{firstFieldError(state, "definition")}</FieldError>
+          <FieldError>{firstFieldError(result, "definition")}</FieldError>
         </Field>
       </FieldGroup>
 
@@ -113,6 +109,7 @@ export function SchemaCreateForm({
         variant="outline"
         className="w-full"
         pendingText="Creating draft…"
+        pending={isPending}
       >
         <BookOpenTextIcon />
         Create draft version
@@ -132,17 +129,12 @@ export function SchemaLifecycleButton({
 }) {
   const [open, setOpen] = useState(false);
   const action = mode === "publish" ? publishSchemaAction : deprecateSchemaAction;
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await action(previous, formData);
-      if (result.status === "success") {
-        toast.success(result.message ?? "Schema updated.");
-        setOpen(false);
-      }
-      return result;
+  const { formAction, result, isPending } = useStateAction(action, {
+    onSuccess: ({ data }) => {
+      toast.success(data?.message ?? "Schema updated.");
+      setOpen(false);
     },
-    initialActionState,
-  );
+  });
 
   const isPublish = mode === "publish";
 
@@ -176,13 +168,14 @@ export function SchemaLifecycleButton({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <ActionFeedback state={state} />
+          <ActionFeedback result={result} />
 
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
             <SubmitButton
               variant={isPublish ? "default" : "destructive"}
               pendingText={isPublish ? "Publishing…" : "Deprecating…"}
+              pending={isPending}
             >
               {isPublish ? "Publish version" : "Deprecate version"}
             </SubmitButton>

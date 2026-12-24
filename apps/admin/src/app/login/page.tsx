@@ -93,8 +93,9 @@ async function LoginGate({
           <LoginForm nextPath={nextPath} expired={expired} />
 
           <div className="mt-6 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-            Sessions are encrypted in an HTTP-only cookie and expire after 8
-            hours. Customer accounts cannot access this console.
+            The console keeps an opaque session key in an HTTP-only cookie and
+            follows the backend session policy. Customer accounts cannot access
+            this console.
           </div>
         </div>
       </section>

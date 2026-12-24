@@ -2,6 +2,7 @@
   "name": "@shop/monorepo",
   "type": "module",
   "private": true,
+  "version": "0.1.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,10 +14,16 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "dev:admin": "bun run --filter @shop/admin dev",
-    "dev:storefront": "bun run --filter @shop/storefront dev"
+    "dev:storefront": "bun run --filter @shop/storefront dev",
+    "sync:list": "bun run syncpack list",
+    "sync:json": "bun run syncpack json",
+    "sync:lint": "bun run syncpack lint",
+    "sync:fix": "bun run syncpack fix",
+    "sync:update": "bun run syncpack update --target latest"
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "syncpack": "^15.6.0",
     "turbo": "^2.11.17"
   },
   "peerDependencies": {
@@ -28,6 +35,12 @@
       "version": "1.4.5"
     }
   },
-  "ignoreScripts": ["sharp", "unrs-resolver"],
-  "trustedDependencies": ["sharp", "unrs-resolver"]
+  "ignoreScripts": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ]
 }

@@ -44,6 +44,10 @@ Before finishing a change, run the affected package's `typecheck`, `lint`, and `
 - Shared UI utilities belong in `packages/ui/src/lib` and are imported with `@shop/ui/lib/*`.
 - Do not duplicate shadcn primitives inside apps; add new shared primitives to `packages/ui`.
 - Shared server-only infrastructure belongs in `packages/server`; import it with `@shop/server/error`, `@shop/server/logger/*`, `@shop/server/service/*`, or `@shop/server/auth/*`.
+- Server operations must use `withService` and return `ServiceResult`; do not add direct catch/log wrappers around app operations.
+- Normalize failures through `@shop/server/error` `AppError` adapters and expose only `PublicAppError` fields. Log with `appLogger`, never raw `console.*`.
+- Admin mutations must use `next-safe-action` through `apps/admin/src/lib/safe-action.ts`; validate `FormData` with action input schemas and use the action hooks instead of custom state/action wrappers.
+- Treat the backend session cookie issued at login as authoritative. Apps may store its opaque session key in an HTTP-only app cookie, but must not encrypt custom sessions, store backend cookie jars, or duplicate backend session expiry/revocation logic.
 - Keep app-specific actions and data layers inside the app; keep package-internal imports relative.
 - Packages must not import app code or app-only aliases such as `@/`.
 

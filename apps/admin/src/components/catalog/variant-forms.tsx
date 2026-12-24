@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 import { PlusIcon, SaveIcon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 import { Checkbox } from "@shop/ui/components/checkbox";
@@ -16,11 +17,7 @@ import { Input } from "@shop/ui/components/input";
 import { addVariantAction, updateVariantAction } from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 import type { ProductVariantResponse } from "@/lib/api/contracts";
 import { formatAmount } from "@/lib/format";
 
@@ -29,29 +26,28 @@ export function AddVariantForm({ productId }: { productId: string }) {
   const [options, setOptions] = useState("{}");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("0");
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await addVariantAction(previous, formData);
-      if (result.status === "success") {
+  const { formAction, result, isPending, reset } = useStateAction(
+    addVariantAction,
+    {
+      onSuccess: ({ data }) => {
         setSku("");
         setOptions("{}");
         setPrice("");
         setQuantity("0");
-        toast.success(result.message ?? "Variant added.");
-      }
-      return result;
+        toast.success(data?.message ?? "Variant added.");
+        reset();
+      },
     },
-    initialActionState,
   );
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="productId" value={productId} />
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={Boolean(firstFieldError(state, "sku"))}>
+          <Field data-invalid={Boolean(firstFieldError(result, "sku"))}>
             <FieldLabel htmlFor="new-variant-sku">SKU</FieldLabel>
             <Input
               id="new-variant-sku"
@@ -61,13 +57,13 @@ export function AddVariantForm({ productId }: { productId: string }) {
               onChange={(event) => setSku(event.target.value)}
               placeholder="SHIRT-BLK-M"
               maxLength={64}
-              aria-invalid={Boolean(firstFieldError(state, "sku"))}
+              aria-invalid={Boolean(firstFieldError(result, "sku"))}
               required
             />
-            <FieldError>{firstFieldError(state, "sku")}</FieldError>
+            <FieldError>{firstFieldError(result, "sku")}</FieldError>
           </Field>
 
-          <Field data-invalid={Boolean(firstFieldError(state, "options"))}>
+          <Field data-invalid={Boolean(firstFieldError(result, "options"))}>
             <FieldLabel htmlFor="new-variant-options">
               Options (JSON object)
             </FieldLabel>
@@ -78,13 +74,13 @@ export function AddVariantForm({ productId }: { productId: string }) {
               value={options}
               onChange={(event) => setOptions(event.target.value)}
               placeholder={'{"size":"M"}'}
-              aria-invalid={Boolean(firstFieldError(state, "options"))}
+              aria-invalid={Boolean(firstFieldError(result, "options"))}
               required
             />
-            <FieldError>{firstFieldError(state, "options")}</FieldError>
+            <FieldError>{firstFieldError(result, "options")}</FieldError>
           </Field>
 
-          <Field data-invalid={Boolean(firstFieldError(state, "price"))}>
+          <Field data-invalid={Boolean(firstFieldError(result, "price"))}>
             <FieldLabel htmlFor="new-variant-price">Price</FieldLabel>
             <Input
               id="new-variant-price"
@@ -96,13 +92,13 @@ export function AddVariantForm({ productId }: { productId: string }) {
               className="h-9 tabular-nums md:text-sm"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              aria-invalid={Boolean(firstFieldError(state, "price"))}
+              aria-invalid={Boolean(firstFieldError(result, "price"))}
               required
             />
-            <FieldError>{firstFieldError(state, "price")}</FieldError>
+            <FieldError>{firstFieldError(result, "price")}</FieldError>
           </Field>
 
-          <Field data-invalid={Boolean(firstFieldError(state, "quantity"))}>
+          <Field data-invalid={Boolean(firstFieldError(result, "quantity"))}>
             <FieldLabel htmlFor="new-variant-quantity">
               Available quantity
             </FieldLabel>
@@ -116,15 +112,15 @@ export function AddVariantForm({ productId }: { productId: string }) {
               className="h-9 tabular-nums md:text-sm"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              aria-invalid={Boolean(firstFieldError(state, "quantity"))}
+              aria-invalid={Boolean(firstFieldError(result, "quantity"))}
               required
             />
-            <FieldError>{firstFieldError(state, "quantity")}</FieldError>
+            <FieldError>{firstFieldError(result, "quantity")}</FieldError>
           </Field>
         </div>
       </FieldGroup>
 
-      <SubmitButton pendingText="Adding variant…">
+      <SubmitButton pendingText="Adding variant…" pending={isPending}>
         <PlusIcon />
         Add variant
       </SubmitButton>
@@ -139,21 +135,19 @@ export function VariantEditForm({
   productId: string;
   variant: ProductVariantResponse;
 }) {
-  const [state, formAction] = useActionState(
+  const { formAction, result, isPending } = useStateAction(
     updateVariantAction,
-    initialActionState,
+    {
+      onSuccess: ({ data }) => {
+        toast.success(data?.message ?? "Variant updated.");
+      },
+    },
   );
   const [price, setPrice] = useState(String(variant.price));
   const [quantity, setQuantity] = useState(
     String(variant.available_quantity),
   );
   const [isActive, setIsActive] = useState(variant.is_active ?? true);
-
-  useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message ?? "Variant updated.");
-    }
-  }, [state]);
 
   return (
     <form
@@ -177,10 +171,10 @@ export function VariantEditForm({
         </p>
       </div>
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field data-invalid={Boolean(firstFieldError(state, "price"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "price"))}>
           <FieldLabel htmlFor={`variant-price-${variant.id}`}>
             Price
           </FieldLabel>
@@ -194,13 +188,13 @@ export function VariantEditForm({
             className="h-9 tabular-nums md:text-sm"
             value={price}
             onChange={(event) => setPrice(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "price"))}
+            aria-invalid={Boolean(firstFieldError(result, "price"))}
             required
           />
-          <FieldError>{firstFieldError(state, "price")}</FieldError>
+          <FieldError>{firstFieldError(result, "price")}</FieldError>
         </Field>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "quantity"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "quantity"))}>
           <FieldLabel htmlFor={`variant-quantity-${variant.id}`}>
             Quantity
           </FieldLabel>
@@ -214,10 +208,10 @@ export function VariantEditForm({
             className="h-9 tabular-nums md:text-sm"
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "quantity"))}
+            aria-invalid={Boolean(firstFieldError(result, "quantity"))}
             required
           />
-          <FieldError>{firstFieldError(state, "quantity")}</FieldError>
+          <FieldError>{firstFieldError(result, "quantity")}</FieldError>
         </Field>
       </div>
 
@@ -238,7 +232,7 @@ export function VariantEditForm({
           name="is_active"
           value={isActive ? "on" : "off"}
         />
-        <SubmitButton size="sm" pendingText="Saving…">
+        <SubmitButton size="sm" pendingText="Saving…" pending={isPending}>
           <SaveIcon />
           Save variant
         </SubmitButton>

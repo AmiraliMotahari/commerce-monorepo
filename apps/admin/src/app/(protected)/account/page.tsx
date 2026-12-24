@@ -17,6 +17,7 @@ import {
 import { PageLoading } from "@/components/shared/page-loading";
 import { PageHeader } from "@/components/shared/page-header";
 import { getProfile } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { shortId } from "@/lib/format";
 
@@ -30,9 +31,11 @@ export default function AccountPage() {
 
 async function AccountPageContent() {
   const session = await requireAdmin();
-  const profile = await getProfile(session);
-  const email = profile.email || session.user.email;
-  const name = profile.name ?? session.user.name ?? "";
+  const profile = unwrapServiceResult(
+    await getProfile(session.sessionKey),
+  );
+  const email = profile.email ?? "";
+  const name = profile.name ?? "";
 
   return (
     <div className="space-y-6">
@@ -74,8 +77,8 @@ async function AccountPageContent() {
             Session details
           </CardTitle>
           <CardDescription>
-            The console keeps your API session inside an encrypted,
-            HTTP-only cookie.
+            The console stores an opaque API session key in an HTTP-only
+            cookie and lets the backend enforce its lifetime.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -94,8 +97,8 @@ async function AccountPageContent() {
               <dd className="mt-1 font-medium capitalize">{profile.role}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Session limit</dt>
-              <dd className="mt-1 font-medium">8 hours</dd>
+              <dt className="text-xs text-muted-foreground">Session lifetime</dt>
+              <dd className="mt-1 font-medium">Backend-managed</dd>
             </div>
           </dl>
           <Separator className="my-4" />

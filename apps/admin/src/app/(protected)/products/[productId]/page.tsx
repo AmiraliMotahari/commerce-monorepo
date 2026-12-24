@@ -9,7 +9,6 @@ import {
   TagsIcon,
 } from "lucide-react";
 
-import { BackendRequestError } from "@shop/server/backend";
 import { Badge } from "@shop/ui/components/badge";
 import {
   Card,
@@ -48,6 +47,7 @@ import {
   getProduct,
   listCategories,
 } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { shortId } from "@/lib/format";
 
@@ -82,19 +82,17 @@ async function ProductDetailPageContent({
   const id = uuidSchema.safeParse(productId);
   if (!id.success) notFound();
 
-  let product;
-  let categories;
-  try {
-    [product, categories] = await Promise.all([
-      getProduct(session, id.data),
-      listCategories(session),
-    ]);
-  } catch (error) {
-    if (error instanceof BackendRequestError && error.status === 404) {
-      notFound();
-    }
-    throw error;
+  const [productResult, categoriesResult] = await Promise.all([
+    getProduct(session.sessionKey, id.data),
+    listCategories(session.sessionKey),
+  ]);
+
+  if (!productResult.success && productResult.errorCode === "NOT_FOUND") {
+    notFound();
   }
+
+  const product = unwrapServiceResult(productResult);
+  const categories = unwrapServiceResult(categoriesResult);
 
   const category = categories.find(
     (item) => item.id === product.category_id,

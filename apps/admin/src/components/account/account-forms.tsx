@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 import { KeyRoundIcon, SaveIcon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 import {
@@ -19,11 +20,7 @@ import {
 } from "@/actions/account";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 
 export function AccountProfileForm({
   initialName,
@@ -32,21 +29,19 @@ export function AccountProfileForm({
   initialName: string;
   email: string;
 }) {
-  const [state, formAction] = useActionState(
+  const { formAction, result, isPending } = useStateAction(
     updateProfileAction,
-    initialActionState,
+    {
+      onSuccess: ({ data }) => {
+        toast.success(data?.message ?? "Profile updated.");
+      },
+    },
   );
   const [name, setName] = useState(initialName);
 
-  useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message ?? "Profile updated.");
-    }
-  }, [state]);
-
   return (
     <form action={formAction} className="space-y-4">
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
         <Field>
@@ -63,7 +58,7 @@ export function AccountProfileForm({
           </FieldDescription>
         </Field>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "name"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "name"))}>
           <FieldLabel htmlFor="account-name">Display name</FieldLabel>
           <Input
             id="account-name"
@@ -71,15 +66,15 @@ export function AccountProfileForm({
             className="h-9 md:text-sm"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "name"))}
+            aria-invalid={Boolean(firstFieldError(result, "name"))}
             maxLength={120}
             required
           />
-          <FieldError>{firstFieldError(state, "name")}</FieldError>
+          <FieldError>{firstFieldError(result, "name")}</FieldError>
         </Field>
       </FieldGroup>
 
-      <SubmitButton pendingText="Saving profile…">
+      <SubmitButton pendingText="Saving profile…" pending={isPending}>
         <SaveIcon />
         Save profile
       </SubmitButton>
@@ -91,27 +86,26 @@ export function PasswordChangeForm() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await changePasswordAction(previous, formData);
-      if (result.status === "success") {
+  const { formAction, result, isPending, reset } = useStateAction(
+    changePasswordAction,
+    {
+      onSuccess: ({ data }) => {
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
-        toast.success(result.message ?? "Password changed.");
-      }
-      return result;
+        toast.success(data?.message ?? "Password changed.");
+        reset();
+      },
     },
-    initialActionState,
   );
 
   return (
     <form action={formAction} className="space-y-4">
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
         <Field
-          data-invalid={Boolean(firstFieldError(state, "current_password"))}
+          data-invalid={Boolean(firstFieldError(result, "current_password"))}
         >
           <FieldLabel htmlFor="current-password">Current password</FieldLabel>
           <Input
@@ -123,18 +117,18 @@ export function PasswordChangeForm() {
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             aria-invalid={Boolean(
-              firstFieldError(state, "current_password"),
+              firstFieldError(result, "current_password"),
             )}
             maxLength={128}
             required
           />
           <FieldError>
-            {firstFieldError(state, "current_password")}
+            {firstFieldError(result, "current_password")}
           </FieldError>
         </Field>
 
         <Field
-          data-invalid={Boolean(firstFieldError(state, "new_password"))}
+          data-invalid={Boolean(firstFieldError(result, "new_password"))}
         >
           <FieldLabel htmlFor="new-password">New password</FieldLabel>
           <Input
@@ -145,18 +139,18 @@ export function PasswordChangeForm() {
             className="h-9 md:text-sm"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "new_password"))}
+            aria-invalid={Boolean(firstFieldError(result, "new_password"))}
             maxLength={128}
             required
           />
           <FieldDescription>
             Use at least 12 characters. Up to 128 characters are allowed.
           </FieldDescription>
-          <FieldError>{firstFieldError(state, "new_password")}</FieldError>
+          <FieldError>{firstFieldError(result, "new_password")}</FieldError>
         </Field>
 
         <Field
-          data-invalid={Boolean(firstFieldError(state, "confirm_password"))}
+          data-invalid={Boolean(firstFieldError(result, "confirm_password"))}
         >
           <FieldLabel htmlFor="confirm-password">
             Confirm new password
@@ -170,18 +164,22 @@ export function PasswordChangeForm() {
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             aria-invalid={Boolean(
-              firstFieldError(state, "confirm_password"),
+              firstFieldError(result, "confirm_password"),
             )}
             maxLength={128}
             required
           />
           <FieldError>
-            {firstFieldError(state, "confirm_password")}
+            {firstFieldError(result, "confirm_password")}
           </FieldError>
         </Field>
       </FieldGroup>
 
-      <SubmitButton variant="outline" pendingText="Changing password…">
+      <SubmitButton
+        variant="outline"
+        pendingText="Changing password…"
+        pending={isPending}
+      >
         <KeyRoundIcon />
         Change password
       </SubmitButton>

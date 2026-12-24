@@ -6,6 +6,7 @@ import Https from "node:https";
 import {
   mergeSetCookie,
   serializeCookies,
+  SESSION_COOKIE_NAME,
   type BackendCookieJar,
 } from "./cookies";
 import {
@@ -52,17 +53,17 @@ export type BackendClientOptions = {
 export type BackendRequestOptions = {
   method: BackendMethod;
   path: string;
-  cookies?: BackendCookieJar;
   query?: Record<string, BackendQueryValue>;
   body?: unknown;
   headers?: Record<string, string>;
   csrf?: boolean;
   responseType?: "json" | "arraybuffer";
+  sessionKey?: string;
 };
 
 export type BackendResult<T> = {
   data: T;
-  cookies: BackendCookieJar;
+  sessionKey?: string;
   status: number;
   headers: Record<string, string | string[] | undefined>;
 };
@@ -123,9 +124,10 @@ export class BackendClient {
   private async send<T>(
     request: Omit<BackendRequestOptions, "csrf"> & {
       cookies: BackendCookieJar;
+      sessionKey?: string;
       responseType: NonNullable<BackendRequestOptions["responseType"]>;
     },
-  ): Promise<BackendResult<T>> {
+  ): Promise<BackendResult<T> & { cookies: BackendCookieJar }> {
     const cookieHeader = serializeCookies(request.cookies);
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -151,20 +153,18 @@ export class BackendClient {
         timeout: this.timeout,
       });
 
-      const cookies = mergeSetCookie(
-        request.cookies,
-        response.headers["set-cookie"],
-      );
-
       if (response.status >= 400) {
         throw backendErrorFromResponse(response.status, response.data);
       }
 
+      const mergedCookies = mergeSetCookie(request.cookies, response.headers["set-cookie"]);
+
       return {
         data: response.data as T,
-        cookies,
+        sessionKey: mergedCookies[SESSION_COOKIE_NAME] ?? request.sessionKey,
         status: response.status,
         headers: response.headers,
+        cookies: mergedCookies,
       };
     } catch (error) {
       if (error instanceof BackendRequestError) throw error;
@@ -179,7 +179,9 @@ export class BackendClient {
     }
   }
 
-  private async fetchCsrfToken(cookies: BackendCookieJar) {
+  private async fetchCsrfToken(
+    cookies: BackendCookieJar,
+  ): Promise<{ token: string; cookies: BackendCookieJar; sessionKey?: string }> {
     const response = await this.send<{ token?: string }>({
       method: "GET",
       path: "/api/v1/auth/csrf",
@@ -197,27 +199,42 @@ export class BackendClient {
     return {
       token: response.data.token,
       cookies: response.cookies,
+      sessionKey: response.sessionKey,
     };
   }
 
   async request<T>(
     options: BackendRequestOptions,
   ): Promise<BackendResult<T>> {
-    let cookies = { ...(options.cookies ?? {}) };
+    let cookies: BackendCookieJar = {};
+    if (options.sessionKey) {
+      cookies[SESSION_COOKIE_NAME] = options.sessionKey;
+    }
     const headers = { ...(options.headers ?? {}) };
 
     if (isMutation(options.method) && options.csrf !== false) {
       const csrf = await this.fetchCsrfToken(cookies);
       cookies = csrf.cookies;
+      if (csrf.sessionKey) {
+        cookies[SESSION_COOKIE_NAME] = csrf.sessionKey;
+      }
       headers["X-CSRF-Token"] = csrf.token;
     }
 
-    return this.send<T>({
+    const result = await this.send<T>({
       ...options,
       cookies,
       headers,
+      sessionKey: options.sessionKey,
       responseType: options.responseType ?? "json",
     });
+
+    return {
+      data: result.data,
+      sessionKey: result.sessionKey,
+      status: result.status,
+      headers: result.headers,
+    };
   }
 }
 

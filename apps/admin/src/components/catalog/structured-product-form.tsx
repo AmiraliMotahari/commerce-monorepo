@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { PlusIcon, Trash2Icon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 
 import { Button } from "@shop/ui/components/button";
 import {
@@ -18,23 +20,22 @@ import {
 } from "@shop/ui/components/native-select";
 import { Textarea } from "@shop/ui/components/textarea";
 
+import type {
+  createStructuredProductAction,
+  updateStructuredProductAction,
+} from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError, type ActionResultLike } from "@/lib/action-result";
 import type {
   CategoryResponse,
   ProductResponse,
 } from "@/lib/api/contracts";
 import { prettyJson } from "@/lib/format";
 
-type StructuredFormAction = (
-  state: ActionState,
-  formData: FormData,
-) => Promise<ActionState>;
+type StructuredFormAction =
+  | typeof createStructuredProductAction
+  | typeof updateStructuredProductAction;
 
 type VariantDraft = {
   id: number;
@@ -68,7 +69,11 @@ export function StructuredProductForm({
   pendingText?: string;
 }) {
   const isEdit = Boolean(product);
-  const [state, formAction] = useActionState(action, initialActionState);
+  const { formAction, result, isPending } = useStateAction(action, {
+    onSuccess: ({ data }) => {
+      if (data?.message) toast.success(data.message);
+    },
+  });
   const [name, setName] = useState(product?.name ?? "");
   const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
@@ -80,11 +85,13 @@ export function StructuredProductForm({
     newVariant(1),
   ]);
 
-  const variantErrors = Object.entries(state.fieldErrors ?? {})
+  const variantErrors = Object.entries(
+    (result as ActionResultLike).validationErrors?.fieldErrors ?? {},
+  )
     .filter(
       ([key]) => key === "variants" || key.startsWith("variants."),
     )
-    .flatMap(([, messages]) => messages);
+    .flatMap(([, messages]) => messages ?? []);
 
   function updateVariant(id: number, patch: Partial<VariantDraft>) {
     setVariants((current) =>
@@ -126,10 +133,10 @@ export function StructuredProductForm({
         <input type="hidden" name="variants" value={variantsPayload} />
       ) : null}
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(firstFieldError(state, "name"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "name"))}>
           <FieldLabel htmlFor="structured-name">Name</FieldLabel>
           <Input
             id="structured-name"
@@ -137,16 +144,16 @@ export function StructuredProductForm({
             className="h-9 md:text-sm"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "name"))}
+            aria-invalid={Boolean(firstFieldError(result, "name"))}
             maxLength={150}
             required
           />
-          <FieldError>{firstFieldError(state, "name")}</FieldError>
+          <FieldError>{firstFieldError(result, "name")}</FieldError>
         </Field>
 
         {!isEdit ? (
           <Field
-            data-invalid={Boolean(firstFieldError(state, "category_id"))}
+            data-invalid={Boolean(firstFieldError(result, "category_id"))}
           >
             <FieldLabel htmlFor="structured-category">Category</FieldLabel>
             <NativeSelect
@@ -155,7 +162,7 @@ export function StructuredProductForm({
               className="w-full [&_select]:h-9 [&_select]:md:text-sm"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              aria-invalid={Boolean(firstFieldError(state, "category_id"))}
+              aria-invalid={Boolean(firstFieldError(result, "category_id"))}
               required
             >
               <NativeSelectOption value="">Select a category</NativeSelectOption>
@@ -170,11 +177,11 @@ export function StructuredProductForm({
                 Create a category before adding products.
               </FieldDescription>
             ) : null}
-            <FieldError>{firstFieldError(state, "category_id")}</FieldError>
+            <FieldError>{firstFieldError(result, "category_id")}</FieldError>
           </Field>
         ) : null}
 
-        <Field data-invalid={Boolean(firstFieldError(state, "description"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "description"))}>
           <FieldLabel htmlFor="structured-description">
             Description
           </FieldLabel>
@@ -185,13 +192,13 @@ export function StructuredProductForm({
             className="min-h-24 md:text-sm"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "description"))}
+            aria-invalid={Boolean(firstFieldError(result, "description"))}
             maxLength={2000}
           />
-          <FieldError>{firstFieldError(state, "description")}</FieldError>
+          <FieldError>{firstFieldError(result, "description")}</FieldError>
         </Field>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "attributes"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "attributes"))}>
           <FieldLabel htmlFor="structured-attributes">
             Product attributes (JSON)
           </FieldLabel>
@@ -203,14 +210,14 @@ export function StructuredProductForm({
             className="min-h-36 font-mono text-xs md:text-xs"
             value={attributes}
             onChange={(event) => setAttributes(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "attributes"))}
+            aria-invalid={Boolean(firstFieldError(result, "attributes"))}
             required
           />
           <FieldDescription>
             Enter a JSON object that follows the category schema for this
             product.
           </FieldDescription>
-          <FieldError>{firstFieldError(state, "attributes")}</FieldError>
+          <FieldError>{firstFieldError(result, "attributes")}</FieldError>
         </Field>
       </FieldGroup>
 
@@ -352,7 +359,9 @@ export function StructuredProductForm({
         </section>
       ) : null}
 
-      <SubmitButton pendingText={pendingText}>{submitLabel}</SubmitButton>
+      <SubmitButton pendingText={pendingText} pending={isPending}>
+        {submitLabel}
+      </SubmitButton>
     </form>
   );
 }

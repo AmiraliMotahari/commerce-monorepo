@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useStateAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 
 import {
   Field,
@@ -12,10 +14,7 @@ import { Input } from "@shop/ui/components/input";
 import { setStockAction } from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 
 export function ProductStockForm({
   productId,
@@ -24,17 +23,18 @@ export function ProductStockForm({
   productId: string;
   stock: number;
 }) {
-  const [state, formAction] = useActionState(
-    setStockAction,
-    initialActionState,
-  );
+  const { formAction, result, isPending } = useStateAction(setStockAction, {
+    onSuccess: ({ data }) => {
+      toast.success(data?.message ?? "Stock updated.");
+    },
+  });
   const [quantity, setQuantity] = useState(String(stock));
 
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="productId" value={productId} />
-      <ActionFeedback state={state} />
-      <Field data-invalid={Boolean(firstFieldError(state, "quantity"))}>
+      <ActionFeedback result={result} />
+      <Field data-invalid={Boolean(firstFieldError(result, "quantity"))}>
         <FieldLabel htmlFor={`stock-${productId}`}>Units in stock</FieldLabel>
         <Input
           id={`stock-${productId}`}
@@ -46,15 +46,16 @@ export function ProductStockForm({
           className="h-9 bg-background tabular-nums md:text-sm"
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
-          aria-invalid={Boolean(firstFieldError(state, "quantity"))}
+          aria-invalid={Boolean(firstFieldError(result, "quantity"))}
           required
         />
-        <FieldError>{firstFieldError(state, "quantity")}</FieldError>
+        <FieldError>{firstFieldError(result, "quantity")}</FieldError>
       </Field>
       <SubmitButton
         variant="outline"
         className="w-full"
         pendingText="Updating stock…"
+        pending={isPending}
       >
         Update stock
       </SubmitButton>

@@ -36,6 +36,7 @@ import { PageLoading } from "@/components/shared/page-loading";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { listAdminOrders, listCategories, listProducts } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { formatAmount, formatDateTime, shortId } from "@/lib/format";
 
@@ -49,12 +50,15 @@ export default function OverviewPage() {
 
 async function OverviewPageContent() {
   const session = await requireAdmin();
-  const [categories, productResult, orderResult] = await Promise.all([
-    listCategories(session),
-    listProducts(session, { page: 1, pageSize: 1 }),
-    listAdminOrders(session, { page: 1, pageSize: 6 }),
+  const [categoriesResult, productsResult, ordersResult] = await Promise.all([
+    listCategories(session.sessionKey),
+    listProducts(session.sessionKey, { page: 1, pageSize: 1 }),
+    listAdminOrders(session.sessionKey, { page: 1, pageSize: 6 }),
   ]);
 
+  const categories = unwrapServiceResult(categoriesResult);
+  const productResult = unwrapServiceResult(productsResult);
+  const orderResult = unwrapServiceResult(ordersResult);
   const recentOrders = orderResult.items ?? [];
   const categoryNames = new Map(
     categories.map((category) => [

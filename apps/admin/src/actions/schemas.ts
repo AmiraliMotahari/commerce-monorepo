@@ -3,98 +3,72 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import type { ActionState } from "@/lib/action-state";
-import { validationState } from "@/lib/action-state";
-import { actionFailure } from "@/lib/api/action-failure";
 import {
-  schemaCreateSchema,
-  schemaLifecycleSchema,
+  adminActionClient,
+  returnServerError,
+} from "@/lib/safe-action";
+import {
+  schemaCreateFormSchema,
+  schemaLifecycleFormSchema,
 } from "@/lib/api/schemas";
 import {
   createCategorySchema,
   deprecateCategorySchema,
   publishCategorySchema,
 } from "@/lib/api/services";
-import { requireAdmin } from "@/lib/auth/guard";
 
-export async function createSchemaAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const parsed = schemaCreateSchema.safeParse({
-    categoryId: formData.get("categoryId"),
-    definition: formData.get("definition"),
+export const createSchemaAction = adminActionClient
+  .metadata({ actionName: "create-schema" })
+  .inputSchema(schemaCreateFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await createCategorySchema(
+      ctx.sessionKey,
+      parsedInput.categoryId,
+      parsedInput.definition,
+    );
+
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
+
+    revalidatePath("/schemas");
+    redirect(
+      `/schemas?category=${encodeURIComponent(parsedInput.categoryId)}&version=${result.data.version}`,
+    );
   });
 
-  if (!parsed.success) return validationState(parsed.error);
-
-  let version = 1;
-  try {
-    const created = await createCategorySchema(
-      session,
-      parsed.data.categoryId,
-      parsed.data.definition,
+export const publishSchemaAction = adminActionClient
+  .metadata({ actionName: "publish-schema" })
+  .inputSchema(schemaLifecycleFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await publishCategorySchema(
+      ctx.sessionKey,
+      parsedInput.categoryId,
+      parsedInput.version,
     );
-    version = created.version;
-  } catch (error) {
-    return actionFailure(error);
-  }
 
-  revalidatePath("/schemas");
-  redirect(
-    `/schemas?category=${encodeURIComponent(parsed.data.categoryId)}&version=${version}`,
-  );
-}
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
 
-export async function publishSchemaAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const parsed = schemaLifecycleSchema.safeParse({
-    categoryId: formData.get("categoryId"),
-    version: formData.get("version"),
+    revalidatePath("/schemas");
+    return { message: "Schema version published." };
   });
 
-  if (!parsed.success) return validationState(parsed.error);
-
-  try {
-    await publishCategorySchema(
-      session,
-      parsed.data.categoryId,
-      parsed.data.version,
+export const deprecateSchemaAction = adminActionClient
+  .metadata({ actionName: "deprecate-schema" })
+  .inputSchema(schemaLifecycleFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await deprecateCategorySchema(
+      ctx.sessionKey,
+      parsedInput.categoryId,
+      parsedInput.version,
     );
-  } catch (error) {
-    return actionFailure(error);
-  }
 
-  revalidatePath("/schemas");
-  return { status: "success", message: "Schema version published." };
-}
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
 
-export async function deprecateSchemaAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const parsed = schemaLifecycleSchema.safeParse({
-    categoryId: formData.get("categoryId"),
-    version: formData.get("version"),
+    revalidatePath("/schemas");
+    return { message: "Schema version deprecated." };
   });
-
-  if (!parsed.success) return validationState(parsed.error);
-
-  try {
-    await deprecateCategorySchema(
-      session,
-      parsed.data.categoryId,
-      parsed.data.version,
-    );
-  } catch (error) {
-    return actionFailure(error);
-  }
-
-  revalidatePath("/schemas");
-  return { status: "success", message: "Schema version deprecated." };
-}

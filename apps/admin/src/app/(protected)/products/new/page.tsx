@@ -28,6 +28,7 @@ import { PageLoading } from "@/components/shared/page-loading";
 import { BackLink } from "@/components/shared/back-link";
 import { PageHeader } from "@/components/shared/page-header";
 import { listCategories } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { searchParamValue } from "@/lib/search-params";
 
@@ -51,7 +52,9 @@ async function NewProductPageContent({
   const session = await requireAdmin();
   const params = await searchParams;
   const isStructured = searchParamValue(params.type) === "structured";
-  const categories = await listCategories(session);
+  const categories = unwrapServiceResult(
+    await listCategories(session.sessionKey),
+  );
 
   return (
     <div className="space-y-6">

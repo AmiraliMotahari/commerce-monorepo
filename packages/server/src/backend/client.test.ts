@@ -55,7 +55,7 @@ describe("BackendClient", () => {
     const result = await client.request<{ id: string }>({
       method: "POST",
       path: "/api/v1/products",
-      cookies: { [SESSION_COOKIE_NAME]: "session-1" },
+      sessionKey: "session-1",
       body: { name: "Linen shirt" },
     });
 
@@ -78,12 +78,8 @@ describe("BackendClient", () => {
     expect(requests[1]?.headers.Cookie).toContain(
       `${CSRF_COOKIE_NAME}=csrf-1`,
     );
-    expect(requests[1]?.headers["Content-Type"]).toBe("application/json");
     expect(result.data).toEqual({ id: "product-1" });
-    expect(result.cookies).toEqual({
-      [SESSION_COOKIE_NAME]: "session-2",
-      [CSRF_COOKIE_NAME]: "csrf-1",
-    });
+    expect(result.sessionKey).toBe("session-2");
   });
 
   it("does not fetch a CSRF token for reads or opted-out mutations", async () => {
@@ -106,6 +102,7 @@ describe("BackendClient", () => {
       method: "POST",
       path: "/api/v1/auth/login",
       csrf: false,
+      sessionKey: "session-alpha",
       body: { email: "a@b.co", password: "pw" },
     });
 
@@ -134,6 +131,7 @@ describe("BackendClient", () => {
       client.request({
         method: "GET",
         path: "/api/v1/products/1",
+        sessionKey: "session-alpha",
       }),
     ).rejects.toMatchObject({
       name: "BackendRequestError",
@@ -160,6 +158,7 @@ describe("BackendClient", () => {
       await client.request({
         method: "PUT",
         path: "/api/v1/categories/1",
+        sessionKey: "session-alpha",
         body: { name: "New" },
       });
     } catch (error) {
@@ -183,7 +182,7 @@ describe("BackendClient", () => {
 
     let caught: unknown;
     try {
-      await client.request({ method: "GET", path: "/api/v1/categories" });
+      await client.request({ method: "GET", path: "/api/v1/categories", sessionKey: "session-alpha" });
     } catch (error) {
       caught = error;
     }

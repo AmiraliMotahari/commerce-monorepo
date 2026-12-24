@@ -6,6 +6,7 @@
       "name": "commerce-monorepo",
       "devDependencies": {
         "@types/bun": "latest",
+        "syncpack": "^15.6.0",
         "turbo": "^2.11.17",
       },
       "peerDependencies": {
@@ -20,13 +21,13 @@
         "@shop/ui": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
-        "jose": "^6.3.1",
         "lucide-react": "^1.94.0",
-        "next": "16.5.3",
+        "next": "^16.5.3",
+        "next-safe-action": "^8.7.4",
         "next-themes": "^0.4.6",
         "radix-ui": "^1.9.0",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
         "shadcn": "^4.24.1",
         "sonner": "^2.0.8",
         "tw-animate-css": "^1.5.0",
@@ -55,13 +56,13 @@
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "lucide-react": "^1.94.0",
-        "next": "16.5.3",
+        "next": "^16.5.3",
         "next-safe-action": "^8.7.4",
         "next-themes": "^0.4.6",
         "nuqs": "^2.10.3",
         "radix-ui": "^1.9.0",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
         "react-hook-form": "^7.92.0",
         "shadcn": "^4.24.1",
         "shiki": "^4.6.0",
@@ -99,7 +100,7 @@
         "@types/node": "^20",
         "eslint": "^10",
         "eslint-config-next": "16.5.3",
-        "next": "16.5.3",
+        "next": "^16.5.3",
         "typescript": "^5",
         "vitest": "^5.1.2",
       },
@@ -1255,8 +1256,6 @@
 
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
-    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
-
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
     "jsdom": ["jsdom@31.3.0", "", { "dependencies": { "@exodus/bytes": "^1.16.0", "bcp-47": "^3.0.1", "bcp-47-match": "^3.0.0", "character-entities": "^2.0.2", "data-urls": "^8.0.0", "decimal.js": "^10.6.0", "html-encoding-sniffer": "^7.0.0", "is-potential-custom-element-name": "^1.0.1", "lru-cache": "^11.6.0", "parse5": "^8.1.1", "parse5-parser-stream": "^8.1.1", "saxes": "^6.0.0", "tough-cookie": "^6.1.1", "undici": "^8.14.1", "w3c-xmlserializer": "^6.0.0", "webidl-conversions": "^8.0.1", "whatwg-mimetype": "^5.0.0", "whatwg-url": "^17.3.2", "xml-name-validator": "^5.0.0" }, "peerDependencies": { "@napi-rs/canvas": "^1.0.13" }, "optionalPeers": ["@napi-rs/canvas"] }, "sha512-hyf2HAV7ephSEDFJmJDEgNqPb303dTULcAgSJWnbNMzSd1Rcaj/CNZ6NUKnA3b59WvlMnq4jufTJ1x9TNY1fmQ=="],
@@ -1632,6 +1631,24 @@
     "styled-jsx": ["styled-jsx@5.1.6", "", { "dependencies": { "client-only": "0.0.1" }, "peerDependencies": { "@babel/core": "*", "babel-plugin-macros": "*", "react": ">= 16.8.0 || 17.x.x || ^18.0.0-0 || ^19.0.0-0" }, "optionalPeers": ["@babel/core", "babel-plugin-macros"] }, "sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA=="],
 
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
+
+    "syncpack": ["syncpack@15.6.0", "", { "optionalDependencies": { "syncpack-darwin-arm64": "15.6.0", "syncpack-darwin-x64": "15.6.0", "syncpack-linux-arm64": "15.6.0", "syncpack-linux-arm64-musl": "15.6.0", "syncpack-linux-x64": "15.6.0", "syncpack-linux-x64-musl": "15.6.0", "syncpack-windows-arm64": "15.6.0", "syncpack-windows-x64": "15.6.0" }, "bin": { "syncpack": "index.cjs" } }, "sha512-s3Pf/v4P7j34j+qkBYFQFCrrfi3W6rBAUiFgTYYytOGmgWXgUx3rBnRPz2vP6VsGiiIuHh93vuCWNSKmyHWOHg=="],
+
+    "syncpack-darwin-arm64": ["syncpack-darwin-arm64@15.6.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-tcIl2Ax/RkvmTeOalMPdxbwERtow1jPYoOeZekQzifSIoUrA0E2lWxnXU+pT4Eu2a5gjGlIzu4ks0lhH5czp7Q=="],
+
+    "syncpack-darwin-x64": ["syncpack-darwin-x64@15.6.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-PRXl3zUF3+dSqonUG+fWfYwFUqu1p1LLeiv6BQw/YDjJma/6HRn/MjMSvpy9iLJFcKIW1zChsljh+R9FlNcVFw=="],
+
+    "syncpack-linux-arm64": ["syncpack-linux-arm64@15.6.0", "", { "os": "linux", "cpu": "arm64" }, "sha512-B6Bo0EsQjYqJWYMkvteacTNHRAQ6BXOZIhXZ9AF3T3jCiXe/b52uMHMOpgJGwCRaj3+euBEvtVPAdFuHl0D2nQ=="],
+
+    "syncpack-linux-arm64-musl": ["syncpack-linux-arm64-musl@15.6.0", "", { "os": "linux", "cpu": "arm64" }, "sha512-blN3hUQ6pmumjLD/8cgX0qBu1+PJe+MLnikExlmQNn1iPu+C+ZlNm2qe28U+sRen5+6mrJw1dRazGRgfnpg6VA=="],
+
+    "syncpack-linux-x64": ["syncpack-linux-x64@15.6.0", "", { "os": "linux", "cpu": "x64" }, "sha512-GYPV1ewNBYrwzHIx63WAmaWJFDW0+liuzh1owDCCqEZyRS0Xvz78FDFlHyr+CkLJSf2I/wHCw7v/u71b5VTjKQ=="],
+
+    "syncpack-linux-x64-musl": ["syncpack-linux-x64-musl@15.6.0", "", { "os": "linux", "cpu": "x64" }, "sha512-coLy2rgVU2FNLdc0vS8e8JH0NN4RII3ElT2dlFGOO9D8Ymt6YdsEGB++1BBAd8DB1sNbyCZFRF4UYST1RnZbWA=="],
+
+    "syncpack-windows-arm64": ["syncpack-windows-arm64@15.6.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-vghR2ltUJaPB9yhssVFZUsfAeRcakZIIH/OZIKHZeqxh7ULJLRPWcsTglYFL8sYLuvZcSau9YkePgt1aU5/sgg=="],
+
+    "syncpack-windows-x64": ["syncpack-windows-x64@15.6.0", "", { "os": "win32", "cpu": "x64" }, "sha512-/rBOfCzuFJXr70oTA0W4WVja35471NwZMOZQOvDo2kmacBrrW3kQBWlPrbBISBUVPlblAjII01gxmRXXTwHTMA=="],
 
     "systeminformation": ["systeminformation@5.33.34", "", { "os": "!aix", "bin": { "systeminformation": "lib/cli.js" } }, "sha512-BZiyKcaViToXdvv29HerUu0KMaT1oCv4Z4pX93W6ev3SRDvLEVYnVWVH7FIEb720lypG6fes7jElG1Wyfyk8QA=="],
 

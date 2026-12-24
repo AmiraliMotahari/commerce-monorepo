@@ -1,19 +1,20 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 
 import { AdminShell } from "@/components/shared/admin-shell";
 import { PageLoading } from "@/components/shared/page-loading";
+import { getProfile } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { getAppName } from "@/lib/branding";
-import { readAdminSession } from "@/lib/auth/session";
+import { requireAdmin } from "@/lib/auth/guard";
 
 async function ProtectedShell({ children }: { children: React.ReactNode }) {
-  const session = await readAdminSession();
-  if (!session) redirect("/login");
+  const session = await requireAdmin();
+  const profile = unwrapServiceResult(await getProfile(session.sessionKey));
 
   return (
     <AdminShell
       appName={getAppName()}
-      user={{ name: session.user.name, email: session.user.email }}
+      user={{ name: profile.name ?? null, email: profile.email ?? "" }}
     >
       {children}
     </AdminShell>

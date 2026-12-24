@@ -15,3 +15,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Admin Conventions
+
+- Define form mutations with `next-safe-action` in `apps/admin/src/lib/safe-action.ts`.
+  - Use `adminActionClient` for protected mutations; its middleware resolves `requireAdmin()` and exposes `ctx.sessionKey`.
+  - Use the base `actionClient` for login and logout.
+  - Validate `FormData` with `.inputSchema(...)` and use `.stateAction()` for forms.
+  - Return expected service failures via `returnServerError(result.error)`; do not log them again in actions.
+  - Unexpected action failures are normalized and logged once by `handleServerError`, which returns `PublicAppError`.
+- Use `useStateAction` from `next-safe-action/hooks` in client form components and read `result.validationErrors`, `result.serverError`, and `result.data`. Do not add custom `ActionState` or server-action wrappers.
+- API service functions in `apps/admin/src/lib/api/services.ts` use `withService` and return `ServiceResult<T>`. Server components unwrap results with the shared helper; actions check results explicitly.
+- Store only the backend-issued session key in the admin HTTP-only cookie. Do not add JWE/session secrets, store backend cookie jars, or implement app-side session expiry.

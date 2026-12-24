@@ -10,7 +10,6 @@ import {
 import { appLogger } from "../logger/create-app-logger";
 
 import { unstable_rethrow as rethrow } from "next/navigation";
-import { isAxiosError } from "axios";
 
 type ServiceSuccess<T> = {
   success: true;
@@ -48,13 +47,6 @@ export async function withService<T>(
     // Preserve Next.js redirects, notFound(), and other
     // framework-controlled exceptions.
     rethrow(error);
-
-    if(isAxiosError(error)){
-      console.log(error.toJSON());
-      
-    }else{
-      console.log(error);
-    }
 
     // Normalize using the configured server-side adapters.
     const normalizedError = normalizeWithAdapters(error, serverErrorAdapters, {

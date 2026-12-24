@@ -43,6 +43,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { StockIndicator } from "@/components/shared/stock-indicator";
 import { listCategories, listProducts } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { formatAmount, shortId } from "@/lib/format";
 import {
@@ -77,9 +78,9 @@ async function ProductsPageContent({
   const search = parseOptionalText(params.q, 100);
   const categoryId = parseUuidParam(params.category);
 
-  const [categories, result] = await Promise.all([
-    listCategories(session),
-    listProducts(session, {
+  const [categoriesResult, productsResult] = await Promise.all([
+    listCategories(session.sessionKey),
+    listProducts(session.sessionKey, {
       page,
       pageSize: PAGE_SIZE,
       search,
@@ -87,6 +88,8 @@ async function ProductsPageContent({
     }),
   ]);
 
+  const categories = unwrapServiceResult(categoriesResult);
+  const result = unwrapServiceResult(productsResult);
   const products = result.items ?? [];
   const categoryNames = new Map(
     categories.map((category) => [

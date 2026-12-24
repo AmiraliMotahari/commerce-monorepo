@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 import {
@@ -17,10 +17,7 @@ import {
 import { updateOrderStatusAction } from "@/actions/orders";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 import type { OrderStatus } from "@/lib/api/contracts";
 import { orderStatusLabels } from "@/lib/format";
 import { orderStatusValues } from "@/lib/api/schemas";
@@ -32,23 +29,21 @@ export function OrderStatusForm({
   orderId: string;
   status: OrderStatus;
 }) {
-  const [state, formAction] = useActionState(
+  const { formAction, result, isPending } = useStateAction(
     updateOrderStatusAction,
-    initialActionState,
+    {
+      onSuccess: ({ data }) => {
+        toast.success(data?.message ?? "Order status updated.");
+      },
+    },
   );
-
-  useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message ?? "Order status updated.");
-    }
-  }, [state]);
 
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="orderId" value={orderId} />
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
-      <Field data-invalid={Boolean(firstFieldError(state, "status"))}>
+      <Field data-invalid={Boolean(firstFieldError(result, "status"))}>
         <FieldLabel htmlFor={`order-status-${orderId}`}>
           Fulfillment status
         </FieldLabel>
@@ -58,7 +53,7 @@ export function OrderStatusForm({
           key={status}
           defaultValue={status}
           className="w-full [&_select]:h-9 [&_select]:md:text-sm"
-          aria-invalid={Boolean(firstFieldError(state, "status"))}
+          aria-invalid={Boolean(firstFieldError(result, "status"))}
           required
         >
           {orderStatusValues.map((statusValue) => (
@@ -70,13 +65,14 @@ export function OrderStatusForm({
         <FieldDescription>
           Status changes are reflected immediately in order records.
         </FieldDescription>
-        <FieldError>{firstFieldError(state, "status")}</FieldError>
+        <FieldError>{firstFieldError(result, "status")}</FieldError>
       </Field>
 
       <SubmitButton
         variant="outline"
         className="w-full"
         pendingText="Updating status…"
+        pending={isPending}
       >
         Save status
       </SubmitButton>

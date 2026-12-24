@@ -2,84 +2,70 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { ActionState } from "@/lib/action-state";
-import { validationState } from "@/lib/action-state";
-import { actionFailure } from "@/lib/api/action-failure";
-import { categorySchema, uuidSchema } from "@/lib/api/schemas";
+import {
+  adminActionClient,
+  returnServerError,
+} from "@/lib/safe-action";
+import {
+  categoryCreateFormSchema,
+  categoryDeleteFormSchema,
+  categoryUpdateFormSchema,
+} from "@/lib/api/schemas";
 import {
   createCategory,
   deleteCategory,
   updateCategory,
 } from "@/lib/api/services";
-import { requireAdmin } from "@/lib/auth/guard";
 
-export async function createCategoryAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const parsed = categorySchema.safeParse({ name: formData.get("name") });
-
-  if (!parsed.success) return validationState(parsed.error);
-
-  try {
-    await createCategory(session, parsed.data);
-  } catch (error) {
-    return actionFailure(error);
-  }
-
+function revalidateCategoryPaths() {
   revalidatePath("/");
   revalidatePath("/categories");
   revalidatePath("/products");
   revalidatePath("/schemas");
-
-  return { status: "success", message: "Category created." };
 }
 
-export async function updateCategoryAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const id = uuidSchema.safeParse(formData.get("categoryId"));
-  const parsed = categorySchema.safeParse({ name: formData.get("name") });
+export const createCategoryAction = adminActionClient
+  .metadata({ actionName: "create-category" })
+  .inputSchema(categoryCreateFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await createCategory(ctx.sessionKey, parsedInput);
 
-  if (!id.success) return validationState(id.error);
-  if (!parsed.success) return validationState(parsed.error);
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
 
-  try {
-    await updateCategory(session, id.data, parsed.data);
-  } catch (error) {
-    return actionFailure(error);
-  }
+    revalidateCategoryPaths();
+    return { message: "Category created." };
+  });
 
-  revalidatePath("/");
-  revalidatePath("/categories");
-  revalidatePath("/products");
-  revalidatePath("/schemas");
+export const updateCategoryAction = adminActionClient
+  .metadata({ actionName: "update-category" })
+  .inputSchema(categoryUpdateFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await updateCategory(
+      ctx.sessionKey,
+      parsedInput.categoryId,
+      { name: parsedInput.name },
+    );
 
-  return { status: "success", message: "Category updated." };
-}
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
 
-export async function deleteCategoryAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const session = await requireAdmin();
-  const id = uuidSchema.safeParse(formData.get("categoryId"));
+    revalidateCategoryPaths();
+    return { message: "Category updated." };
+  });
 
-  if (!id.success) return validationState(id.error);
+export const deleteCategoryAction = adminActionClient
+  .metadata({ actionName: "delete-category" })
+  .inputSchema(categoryDeleteFormSchema)
+  .stateAction<{ message: string }>(async ({ parsedInput, ctx }) => {
+    const result = await deleteCategory(ctx.sessionKey, parsedInput.categoryId);
 
-  try {
-    await deleteCategory(session, id.data);
-  } catch (error) {
-    return actionFailure(error);
-  }
+    if (!result.success) {
+      return returnServerError(result.error);
+    }
 
-  revalidatePath("/");
-  revalidatePath("/categories");
-  revalidatePath("/products");
-  revalidatePath("/schemas");
-
-  return { status: "success", message: "Category deleted." };
-}
+    revalidateCategoryPaths();
+    return { message: "Category deleted." };
+  });

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useStateAction } from "next-safe-action/hooks";
 import {
   BookOpenTextIcon,
   BoxesIcon,
@@ -57,6 +58,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { formAction: logoutFormAction } = useStateAction(logoutAction);
   const activeItem = navItems.find((item) =>
     isActivePath(pathname, item.href),
   );
@@ -139,7 +141,7 @@ export function AdminShell({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <form action={logoutAction}>
+                <form action={logoutFormAction}>
                   <SidebarMenuButton type="submit" tooltip="Sign out">
                     <LogOutIcon />
                     <span>Sign out</span>

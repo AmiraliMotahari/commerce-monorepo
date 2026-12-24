@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Trash2Icon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 
 import {
   AlertDialog,
@@ -18,7 +19,6 @@ import { Button } from "@shop/ui/components/button";
 import { deleteProductAction } from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import { initialActionState } from "@/lib/action-state";
 
 export function DeleteProductButton({
   productId,
@@ -28,9 +28,8 @@ export function DeleteProductButton({
   productName: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(
+  const { formAction, result, isPending } = useStateAction(
     deleteProductAction,
-    initialActionState,
   );
 
   return (
@@ -55,11 +54,15 @@ export function DeleteProductButton({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <ActionFeedback state={state} />
+          <ActionFeedback result={result} />
 
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-            <SubmitButton variant="destructive" pendingText="Deleting…">
+            <SubmitButton
+              variant="destructive"
+              pendingText="Deleting…"
+              pending={isPending}
+            >
               Delete product
             </SubmitButton>
           </AlertDialogFooter>

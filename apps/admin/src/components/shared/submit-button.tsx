@@ -9,13 +9,18 @@ export function SubmitButton({
   children,
   pendingText = "Saving…",
   disabled,
+  pending,
   ...props
-}: React.ComponentProps<typeof Button> & { pendingText?: string }) {
-  const { pending } = useFormStatus();
+}: React.ComponentProps<typeof Button> & {
+  pendingText?: string;
+  pending?: boolean;
+}) {
+  const { pending: formPending } = useFormStatus();
+  const isPending = pending ?? formPending;
 
   return (
-    <Button type="submit" disabled={pending || disabled} {...props}>
-      {pending ? (
+    <Button type="submit" disabled={isPending || disabled} {...props}>
+      {isPending ? (
         <>
           <Loader2Icon className="animate-spin" />
           {pendingText}

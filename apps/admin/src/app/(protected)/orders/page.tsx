@@ -31,6 +31,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { listAdminOrders } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { formatAmount, formatDateTime, shortId } from "@/lib/format";
 import {
@@ -60,7 +61,12 @@ async function OrdersPageContent({
   const session = await requireAdmin();
   const params = await searchParams;
   const page = parsePageNumber(searchParamValue(params.page));
-  const result = await listAdminOrders(session, { page, pageSize: PAGE_SIZE });
+  const result = unwrapServiceResult(
+    await listAdminOrders(session.sessionKey, {
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+  );
   const orders = result.items ?? [];
 
   return (

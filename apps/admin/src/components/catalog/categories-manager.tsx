@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useStateAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 import {
@@ -54,33 +55,28 @@ import {
 } from "@/actions/categories";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 import type { CategoryResponse } from "@/lib/api/contracts";
 import { shortId } from "@/lib/format";
 
 function CreateCategoryForm() {
   const [name, setName] = useState("");
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await createCategoryAction(previous, formData);
-      if (result.status === "success") {
+  const { formAction, result, isPending, reset } = useStateAction(
+    createCategoryAction,
+    {
+      onSuccess: ({ data }) => {
         setName("");
-        toast.success(result.message ?? "Category created.");
-      }
-      return result;
+        toast.success(data?.message ?? "Category created.");
+        reset();
+      },
     },
-    initialActionState,
   );
 
   return (
     <form action={formAction} className="space-y-4">
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
       <FieldGroup>
-        <Field data-invalid={Boolean(firstFieldError(state, "name"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "name"))}>
           <FieldLabel htmlFor="new-category-name">Category name</FieldLabel>
           <Input
             id="new-category-name"
@@ -90,13 +86,17 @@ function CreateCategoryForm() {
             onChange={(event) => setName(event.target.value)}
             placeholder="e.g. Outerwear"
             maxLength={120}
-            aria-invalid={Boolean(firstFieldError(state, "name"))}
+            aria-invalid={Boolean(firstFieldError(result, "name"))}
             required
           />
-          <FieldError>{firstFieldError(state, "name")}</FieldError>
+          <FieldError>{firstFieldError(result, "name")}</FieldError>
         </Field>
       </FieldGroup>
-      <SubmitButton className="w-full" pendingText="Creating…">
+      <SubmitButton
+        className="w-full"
+        pendingText="Creating…"
+        pending={isPending}
+      >
         <PlusIcon />
         Create category
       </SubmitButton>
@@ -112,16 +112,14 @@ function EditCategoryBody({
   onDone: () => void;
 }) {
   const [name, setName] = useState(category.name ?? "");
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await updateCategoryAction(previous, formData);
-      if (result.status === "success") {
-        toast.success(result.message ?? "Category updated.");
+  const { formAction, result, isPending } = useStateAction(
+    updateCategoryAction,
+    {
+      onSuccess: ({ data }) => {
+        toast.success(data?.message ?? "Category updated.");
         onDone();
-      }
-      return result;
+      },
     },
-    initialActionState,
   );
 
   return (
@@ -134,9 +132,9 @@ function EditCategoryBody({
         </DialogDescription>
       </DialogHeader>
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
-      <Field data-invalid={Boolean(firstFieldError(state, "name"))}>
+      <Field data-invalid={Boolean(firstFieldError(result, "name"))}>
         <FieldLabel htmlFor={`edit-category-${category.id}`}>
           Category name
         </FieldLabel>
@@ -147,10 +145,10 @@ function EditCategoryBody({
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={120}
-          aria-invalid={Boolean(firstFieldError(state, "name"))}
+          aria-invalid={Boolean(firstFieldError(result, "name"))}
           required
         />
-        <FieldError>{firstFieldError(state, "name")}</FieldError>
+        <FieldError>{firstFieldError(result, "name")}</FieldError>
       </Field>
 
       <DialogFooter>
@@ -159,7 +157,9 @@ function EditCategoryBody({
             Cancel
           </Button>
         </DialogClose>
-        <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
+        <SubmitButton pendingText="Saving…" pending={isPending}>
+          Save changes
+        </SubmitButton>
       </DialogFooter>
     </form>
   );
@@ -172,16 +172,14 @@ function DeleteCategoryBody({
   category: CategoryResponse;
   onDone: () => void;
 }) {
-  const [state, formAction] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await deleteCategoryAction(previous, formData);
-      if (result.status === "success") {
-        toast.success(result.message ?? "Category deleted.");
+  const { formAction, result, isPending } = useStateAction(
+    deleteCategoryAction,
+    {
+      onSuccess: ({ data }) => {
+        toast.success(data?.message ?? "Category deleted.");
         onDone();
-      }
-      return result;
+      },
     },
-    initialActionState,
   );
 
   return (
@@ -197,11 +195,15 @@ function DeleteCategoryBody({
         </AlertDialogDescription>
       </AlertDialogHeader>
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <AlertDialogFooter>
         <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-        <SubmitButton variant="destructive" pendingText="Deleting…">
+        <SubmitButton
+          variant="destructive"
+          pendingText="Deleting…"
+          pending={isPending}
+        >
           Delete category
         </SubmitButton>
       </AlertDialogFooter>

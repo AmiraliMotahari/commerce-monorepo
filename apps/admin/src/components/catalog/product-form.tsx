@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useStateAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 
 import {
   Field,
@@ -16,19 +18,18 @@ import {
 } from "@shop/ui/components/native-select";
 import { Textarea } from "@shop/ui/components/textarea";
 
+import type {
+  createProductAction,
+  updateProductAction,
+} from "@/actions/products";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { SubmitButton } from "@/components/shared/submit-button";
-import {
-  firstFieldError,
-  initialActionState,
-  type ActionState,
-} from "@/lib/action-state";
+import { firstFieldError } from "@/lib/action-result";
 import type { CategoryResponse } from "@/lib/api/contracts";
 
-type ProductFormAction = (
-  state: ActionState,
-  formData: FormData,
-) => Promise<ActionState>;
+type ProductFormAction =
+  | typeof createProductAction
+  | typeof updateProductAction;
 
 export function ProductForm({
   action,
@@ -49,7 +50,11 @@ export function ProductForm({
   submitLabel?: string;
   pendingText?: string;
 }) {
-  const [state, formAction] = useActionState(action, initialActionState);
+  const { formAction, result, isPending } = useStateAction(action, {
+    onSuccess: ({ data }) => {
+      if (data?.message) toast.success(data.message);
+    },
+  });
   const [name, setName] = useState(product?.name ?? "");
   const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
   const [price, setPrice] = useState(
@@ -63,10 +68,10 @@ export function ProductForm({
         <input type="hidden" name="productId" value={product.id} />
       ) : null}
 
-      <ActionFeedback state={state} />
+      <ActionFeedback result={result} />
 
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(firstFieldError(state, "name"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "name"))}>
           <FieldLabel htmlFor="product-name">Name</FieldLabel>
           <Input
             id="product-name"
@@ -74,16 +79,16 @@ export function ProductForm({
             className="h-9 md:text-sm"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "name"))}
+            aria-invalid={Boolean(firstFieldError(result, "name"))}
             maxLength={150}
             required
           />
-          <FieldError>{firstFieldError(state, "name")}</FieldError>
+          <FieldError>{firstFieldError(result, "name")}</FieldError>
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            data-invalid={Boolean(firstFieldError(state, "category_id"))}
+            data-invalid={Boolean(firstFieldError(result, "category_id"))}
           >
             <FieldLabel htmlFor="product-category">Category</FieldLabel>
             <NativeSelect
@@ -92,7 +97,7 @@ export function ProductForm({
               className="w-full [&_select]:h-9 [&_select]:md:text-sm"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              aria-invalid={Boolean(firstFieldError(state, "category_id"))}
+              aria-invalid={Boolean(firstFieldError(result, "category_id"))}
               required
             >
               <NativeSelectOption value="">Select a category</NativeSelectOption>
@@ -107,10 +112,10 @@ export function ProductForm({
                 Create a category before adding products.
               </FieldDescription>
             ) : null}
-            <FieldError>{firstFieldError(state, "category_id")}</FieldError>
+            <FieldError>{firstFieldError(result, "category_id")}</FieldError>
           </Field>
 
-          <Field data-invalid={Boolean(firstFieldError(state, "price"))}>
+          <Field data-invalid={Boolean(firstFieldError(result, "price"))}>
             <FieldLabel htmlFor="product-price">Price</FieldLabel>
             <Input
               id="product-price"
@@ -122,14 +127,14 @@ export function ProductForm({
               className="h-9 tabular-nums md:text-sm"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              aria-invalid={Boolean(firstFieldError(state, "price"))}
+              aria-invalid={Boolean(firstFieldError(result, "price"))}
               required
             />
-            <FieldError>{firstFieldError(state, "price")}</FieldError>
+            <FieldError>{firstFieldError(result, "price")}</FieldError>
           </Field>
         </div>
 
-        <Field data-invalid={Boolean(firstFieldError(state, "description"))}>
+        <Field data-invalid={Boolean(firstFieldError(result, "description"))}>
           <FieldLabel htmlFor="product-description">Description</FieldLabel>
           <Textarea
             id="product-description"
@@ -138,17 +143,19 @@ export function ProductForm({
             className="min-h-28 md:text-sm"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            aria-invalid={Boolean(firstFieldError(state, "description"))}
+            aria-invalid={Boolean(firstFieldError(result, "description"))}
             maxLength={2000}
           />
           <FieldDescription>
             Optional storefront copy. Up to 2,000 characters.
           </FieldDescription>
-          <FieldError>{firstFieldError(state, "description")}</FieldError>
+          <FieldError>{firstFieldError(result, "description")}</FieldError>
         </Field>
       </FieldGroup>
 
-      <SubmitButton pendingText={pendingText}>{submitLabel}</SubmitButton>
+      <SubmitButton pendingText={pendingText} pending={isPending}>
+        {submitLabel}
+      </SubmitButton>
     </form>
   );
 }

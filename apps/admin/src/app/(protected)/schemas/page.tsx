@@ -7,7 +7,6 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
-import { BackendRequestError } from "@shop/server/backend";
 import { Alert, AlertDescription } from "@shop/ui/components/alert";
 import { Badge } from "@shop/ui/components/badge";
 import { Button } from "@shop/ui/components/button";
@@ -53,6 +52,7 @@ import {
   getCategorySchema,
   listCategories,
 } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import { prettyJson, shortId } from "@/lib/format";
 import {
@@ -83,7 +83,9 @@ async function SchemasPageContent({
   const version = parseVersionParam(params.version);
   const baseline = parseVersionParam(params.baseline);
 
-  const categories = await listCategories(session);
+  const categories = unwrapServiceResult(
+    await listCategories(session.sessionKey),
+  );
   const categoryNames = new Map(
     categories.map((category) => [
       category.id,
@@ -97,31 +99,33 @@ async function SchemasPageContent({
   let compatibilityError: string | null = null;
 
   if (categoryId && version) {
-    try {
-      schema = await getCategorySchema(session, categoryId, version);
-    } catch (error) {
-      if (error instanceof BackendRequestError && error.status === 404) {
-        schemaError = `No schema version ${version} exists for this category.`;
-      } else {
-        throw error;
-      }
+    const schemaResult = await getCategorySchema(
+      session.sessionKey,
+      categoryId,
+      version,
+    );
+    if (schemaResult.success) {
+      schema = schemaResult.data;
+    } else if (schemaResult.errorCode === "NOT_FOUND") {
+      schemaError = `No schema version ${version} exists for this category.`;
+    } else {
+      unwrapServiceResult(schemaResult);
     }
   }
 
   if (schema && categoryId && version && baseline) {
-    try {
-      compatibility = await compareCategorySchema(
-        session,
-        categoryId,
-        version,
-        baseline,
-      );
-    } catch (error) {
-      if (error instanceof BackendRequestError && error.status === 404) {
-        compatibilityError = `Could not compare against baseline version ${baseline}.`;
-      } else {
-        throw error;
-      }
+    const compatibilityResult = await compareCategorySchema(
+      session.sessionKey,
+      categoryId,
+      version,
+      baseline,
+    );
+    if (compatibilityResult.success) {
+      compatibility = compatibilityResult.data;
+    } else if (compatibilityResult.errorCode === "NOT_FOUND") {
+      compatibilityError = `Could not compare against baseline version ${baseline}.`;
+    } else {
+      unwrapServiceResult(compatibilityResult);
     }
   }
 

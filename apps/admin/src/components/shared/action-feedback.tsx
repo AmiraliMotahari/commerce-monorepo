@@ -1,31 +1,26 @@
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
+import { CircleAlertIcon } from "lucide-react";
 
 import {
   Alert,
   AlertDescription,
 } from "@shop/ui/components/alert";
-import type { ActionState } from "@/lib/action-state";
+import {
+  formErrorMessage,
+  type ActionResultLike,
+} from "@/lib/action-result";
 
-export function ActionFeedback({ state }: { state: ActionState }) {
-  if (state.status === "error" && state.message) {
-    return (
-      <Alert variant="destructive">
-        <CircleAlertIcon />
-        <AlertDescription>{state.message}</AlertDescription>
-      </Alert>
-    );
-  }
+export function ActionFeedback({
+  result,
+}: {
+  result: ActionResultLike | undefined;
+}) {
+  const message = formErrorMessage(result);
+  if (!message) return null;
 
-  if (state.status === "success" && state.message) {
-    return (
-      <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
-        <CircleCheckIcon className="text-emerald-700" />
-        <AlertDescription className="text-emerald-900/90">
-          {state.message}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  return null;
+  return (
+    <Alert variant="destructive">
+      <CircleAlertIcon />
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
 }

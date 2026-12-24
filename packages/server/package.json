@@ -29,7 +29,7 @@
     "@types/node": "^20",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "next": "16.5.3",
+    "next": "^16.5.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
@@ -37,5 +37,6 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "packageManager": "bun@1.4.5"
 }

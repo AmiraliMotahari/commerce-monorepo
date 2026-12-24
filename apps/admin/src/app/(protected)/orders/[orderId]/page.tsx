@@ -26,6 +26,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { uuidSchema } from "@/lib/api/schemas";
 import { getAdminOrder } from "@/lib/api/services";
+import { unwrapServiceResult } from "@/lib/api/unwrap";
 import { requireAdmin } from "@/lib/auth/guard";
 import {
   formatAmount,
@@ -55,7 +56,11 @@ async function OrderDetailPageContent({
   const id = uuidSchema.safeParse(orderId);
   if (!id.success) notFound();
 
-  const order = await getAdminOrder(session, id.data);
+  const orderResult = await getAdminOrder(session.sessionKey, id.data);
+  if (!orderResult.success && orderResult.errorCode === "NOT_FOUND") {
+    notFound();
+  }
+  const order = unwrapServiceResult(orderResult);
   const items = order.items ?? [];
   const address = order.shipping_address;
   const addressLines = [
